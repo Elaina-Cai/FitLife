@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.TextField?>
@@ -25,6 +26,10 @@
                 <Label text="🔍" styleClass="search-icon"/>
                 <TextField fx:id="searchField" promptText="搜索食物..." focusTraversable="false"/>
             </HBox>
+            <ComboBox fx:id="categoryFilter" styleClass="filter-box" prefWidth="116"
+                      focusTraversable="false"/>
+            <ComboBox fx:id="sortBox" styleClass="filter-box" prefWidth="148"
+                      focusTraversable="false"/>
             <Button text="＋ 添加食物" styleClass="btn-primary" onAction="#addFood"/>
         </HBox>
 

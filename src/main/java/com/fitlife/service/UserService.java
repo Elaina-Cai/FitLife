@@ -8,6 +8,7 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
 import java.sql.SQLException;
 import java.util.HexFormat;
 
@@ -81,8 +82,19 @@ public class UserService {
             return null;
         }
 
-        if (!user.getPasswordHash().equals(hashPassword(password))) {
+        if (!matchesPassword(password, user.getPasswordHash())) {
             return null;
+        }
+
+        // 旧版无盐哈希登录成功后自动升级为加盐哈希
+        if (!isSaltedHash(user.getPasswordHash())) {
+            try {
+                userDAO.updatePassword(user.getId(), hashPassword(password));
+                user.setPasswordHash(hashPassword(password));
+            } catch (SQLException e) {
+                // 升级失败不影响本次登录
+                e.printStackTrace();
+            }
         }
 
         return user;
@@ -205,22 +217,56 @@ public class UserService {
             throw new IllegalArgumentException("用户不存在！");
         }
 
-        if (!user.getPasswordHash().equals(hashPassword(oldPassword))) {
+        if (!matchesPassword(oldPassword, user.getPasswordHash())) {
             throw new IllegalArgumentException("原密码错误！");
         }
 
         return userDAO.updatePassword(id, hashPassword(newPassword));
     }
 
-    // 使用 SHA-256 计算密码哈希，返回 64 位十六进制字符串
+    // 生成加盐密码哈希：格式为 "16 字节随机盐的十六进制$sha256(盐 + 密码)"，同一密码每次结果不同
     private String hashPassword(String password) {
+
+        byte[] saltBytes = new byte[16];
+        new SecureRandom().nextBytes(saltBytes);
+        String salt = HexFormat.of().formatHex(saltBytes);
+        return salt + "$" + sha256Hex(salt + password);
+    }
+
+    // 校验密码：支持新版加盐哈希，同时兼容旧版无盐 SHA-256 哈希
+    private boolean matchesPassword(String password, String storedHash) {
+
+        if (storedHash == null) {
+            return false;
+        }
+        int index = storedHash.indexOf('$');
+        if (index > 0 && index < storedHash.length() - 1) {
+            String salt = storedHash.substring(0, index);
+            String expected = storedHash.substring(index + 1);
+            String actual = sha256Hex(salt + password);
+            return MessageDigest.isEqual(
+                    expected.getBytes(StandardCharsets.UTF_8),
+                    actual.getBytes(StandardCharsets.UTF_8));
+        }
+        // 旧版无盐哈希：sha256(password)
+        String legacy = sha256Hex(password);
+        return MessageDigest.isEqual(
+                storedHash.getBytes(StandardCharsets.UTF_8),
+                legacy.getBytes(StandardCharsets.UTF_8));
+    }
+
+    // 判断是否为加盐哈希格式
+    private boolean isSaltedHash(String storedHash) {
+        return storedHash != null && storedHash.indexOf('$') > 0;
+    }
+
+    // 使用 SHA-256 计算十六进制摘要
+    private String sha256Hex(String text) {
 
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            byte[] hash = digest.digest(password.getBytes(StandardCharsets.UTF_8));
-
+            byte[] hash = digest.digest(text.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(hash);
-
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("SHA-256 算法不可用！", e);
         }

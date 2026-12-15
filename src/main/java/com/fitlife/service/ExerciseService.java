@@ -35,32 +35,55 @@ public class ExerciseService {
             throw new IllegalArgumentException("用户 ID 不合法！");
         }
 
-        // 检查运动名称
-        if (record.getExerciseName() == null
-                || record.getExerciseName().trim().isEmpty()) {
-            throw new IllegalArgumentException("运动名称不能为空！");
-        }
-
-        // 检查运动类型
-        if (record.getExerciseType() == null
-                || record.getExerciseType().trim().isEmpty()) {
-            throw new IllegalArgumentException("运动类型不能为空！");
-        }
-
-        // 检查运动时长
-        if (record.getDuration() == null || record.getDuration() <= 0) {
-            throw new IllegalArgumentException("运动时长必须大于 0！");
-        }
-
-        // 检查运动日期
-        if (record.getExerciseDate() == null) {
-            throw new IllegalArgumentException("运动日期不能为空！");
-        }
+        // 校验并规范化运动名称、类型、时长、日期、备注
+        validateAndNormalize(record);
 
         // 按 MET 公式补全消耗快照（体重优先取最近一次身体指标，没有则取用户资料体重）
         fillMetAndCalories(record);
 
         return exerciseRecordDAO.insert(record);
+    }
+
+    // 校验运动记录字段并去除首尾空格：限制长度、时长上限，且运动日期不能晚于今天
+    private void validateAndNormalize(ExerciseRecord record) {
+
+        String name = record.getExerciseName() == null ? "" : record.getExerciseName().trim();
+        if (name.isEmpty()) {
+            throw new IllegalArgumentException("运动名称不能为空！");
+        }
+        if (name.length() > 100) {
+            throw new IllegalArgumentException("运动名称不能超过 100 个字符！");
+        }
+        record.setExerciseName(name);
+
+        String type = record.getExerciseType() == null ? "" : record.getExerciseType().trim();
+        if (type.isEmpty()) {
+            throw new IllegalArgumentException("运动类型不能为空！");
+        }
+        if (type.length() > 50) {
+            throw new IllegalArgumentException("运动类型不能超过 50 个字符！");
+        }
+        record.setExerciseType(type);
+
+        if (record.getDuration() == null || record.getDuration() <= 0) {
+            throw new IllegalArgumentException("运动时长必须大于 0！");
+        }
+        if (record.getDuration() > 600) {
+            throw new IllegalArgumentException("运动时长不能超过 600 分钟！");
+        }
+
+        if (record.getExerciseDate() == null) {
+            throw new IllegalArgumentException("运动日期不能为空！");
+        }
+        if (record.getExerciseDate().isAfter(java.time.LocalDate.now())) {
+            throw new IllegalArgumentException("运动日期不能晚于今天！");
+        }
+
+        String remark = record.getRemark() == null ? null : record.getRemark().trim();
+        if (remark != null && remark.length() > 500) {
+            throw new IllegalArgumentException("备注不能超过 500 个字符！");
+        }
+        record.setRemark(remark);
     }
 
     // 补全 MET 系数与运动消耗快照
@@ -145,22 +168,6 @@ public class ExerciseService {
             throw new IllegalArgumentException("用户 ID 不合法！");
         }
 
-        if (exerciseName == null || exerciseName.trim().isEmpty()) {
-            throw new IllegalArgumentException("运动名称不能为空！");
-        }
-
-        if (exerciseType == null || exerciseType.trim().isEmpty()) {
-            throw new IllegalArgumentException("运动类型不能为空！");
-        }
-
-        if (duration == null || duration <= 0) {
-            throw new IllegalArgumentException("运动时长必须大于 0！");
-        }
-
-        if (exerciseDate == null) {
-            throw new IllegalArgumentException("运动日期不能为空！");
-        }
-
         ExerciseRecord record = new ExerciseRecord();
         record.setId(id);
         record.setUserId(userId);
@@ -169,6 +176,9 @@ public class ExerciseService {
         record.setDuration(duration);
         record.setExerciseDate(exerciseDate);
         record.setRemark(remark);
+
+        // 修改时同样校验边界，避免绕过新增时的限制
+        validateAndNormalize(record);
 
         // 项目或时长变化后按同一公式重算消耗
         fillMetAndCalories(record);

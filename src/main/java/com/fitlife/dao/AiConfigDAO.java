@@ -54,6 +54,20 @@ public class AiConfigDAO {
         }
     }
 
+    // 仅更新 API Key（用于把旧版明文 Key 自动升级为加密存储）
+    public boolean updateApiKey(Long userId, String encryptedApiKey) throws SQLException {
+
+        String sql = "UPDATE ai_config SET api_key = ? WHERE user_id = ?";
+
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setString(1, encryptedApiKey);
+            ps.setLong(2, userId);
+            return ps.executeUpdate() > 0;
+        }
+    }
+
     // 清除用户的 AI 配置
     public boolean deleteByUserId(Long userId) throws SQLException {
 

@@ -115,8 +115,18 @@ UPDATE food SET image_name = 'food-milk.png', unit = '100ml' WHERE food_name = '
 UPDATE food SET image_name = 'food-salmon.png', unit = '100g' WHERE food_name = '三文鱼' AND user_id IS NULL AND image_name IS NULL;
 
 -- =========================================================
--- 4. 演示用户资料（testuser 账号）
+-- 4. 演示用户资料（testuser 账号，密码 123456）
 -- =========================================================
+
+-- 确保演示账号存在：密码哈希为旧版无盐 SHA-256("123456")，登录成功后会自动升级为加盐哈希
+INSERT INTO user (username, password_hash, nickname)
+SELECT 'testuser', '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92', 'Elaina' FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM user WHERE username = 'testuser');
+
+-- 修复早期初始化脚本留下的占位哈希，保证演示账号可以正常登录
+UPDATE user
+SET password_hash = '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92'
+WHERE username = 'testuser' AND password_hash = 'test_hash';
 
 UPDATE user
 SET nickname = 'Elaina', height = 165, weight = 52.5, age = 20, gender = '女',

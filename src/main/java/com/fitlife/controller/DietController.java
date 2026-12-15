@@ -27,6 +27,7 @@ import javafx.scene.image.ImageView;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
 
@@ -35,6 +36,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -120,7 +122,7 @@ public class DietController {
         }
 
         // 统计卡：摄入量来自后端记录；目标与完成度只在设置了 fitness_goal 后显示，否则显示 --
-        int caloriesShown = calories == null ? 0 : calories.intValue();
+        int caloriesShown = calories == null ? 0 : (int) Math.round(calories.doubleValue());
         statCalories.setText(String.valueOf(caloriesShown));
         nutritionCenterValue.setText(String.valueOf(caloriesShown));
 
@@ -147,8 +149,9 @@ public class DietController {
         boolean hasCaloriesGoal = goal != null && goal.getDailyCaloriesGoal() != null
                 && goal.getDailyCaloriesGoal().compareTo(BigDecimal.ZERO) > 0;
         if (hasCaloriesGoal) {
-            int caloriesGoalShown = goal.getDailyCaloriesGoal().intValue();
-            int completion = (int) Math.round(caloriesShown * 100.0 / caloriesGoalShown);
+            int caloriesGoalShown = (int) Math.round(goal.getDailyCaloriesGoal().doubleValue());
+            int completion = caloriesGoalShown <= 0
+                    ? 0 : (int) Math.round(caloriesShown * 100.0 / caloriesGoalShown);
             completion = Math.max(0, Math.min(100, completion));
 
             statCaloriesGoal.setText(String.valueOf(caloriesGoalShown));
@@ -205,7 +208,49 @@ public class DietController {
             return;
         }
 
-        for (DietRecord record : records) {
+        // 按早餐 / 午餐 / 晚餐 / 加餐分组显示，每组显示小计热量与条数
+        String[] mealOrder = {"早餐", "午餐", "晚餐", "加餐"};
+        List<DietRecord> remaining = new ArrayList<>(records);
+        for (String meal : mealOrder) {
+            List<DietRecord> group = new ArrayList<>();
+            for (DietRecord record : remaining) {
+                if (meal.equals(mealTypeOf(record))) {
+                    group.add(record);
+                }
+            }
+            if (group.isEmpty()) {
+                continue;
+            }
+            remaining.removeAll(group);
+            appendMealGroup(meal, group);
+        }
+        if (!remaining.isEmpty()) {
+            appendMealGroup("其他", remaining);
+        }
+    }
+
+    // 追加一个餐次分组：标题 + 小计 + 该组每条饮食记录
+    private void appendMealGroup(String mealName, List<DietRecord> group) {
+        double subtotal = 0;
+        for (DietRecord record : group) {
+            if (record.getCalories() != null) {
+                subtotal += record.getCalories().doubleValue();
+            }
+        }
+
+        HBox header = new HBox();
+        header.getStyleClass().add("diet-meal-header");
+        header.setAlignment(Pos.CENTER_LEFT);
+        Label title = new Label(mealName);
+        title.getStyleClass().add("diet-meal-title");
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+        Label sum = new Label("共 " + Math.round(subtotal) + " 千卡 · " + group.size() + " 项");
+        sum.getStyleClass().add("diet-meal-sum");
+        header.getChildren().addAll(title, spacer, sum);
+        recordList.getChildren().add(header);
+
+        for (DietRecord record : group) {
             Food food = null;
             try {
                 food = foodDAO.findById(record.getFoodId());
@@ -216,13 +261,25 @@ public class DietController {
             String foodName = food == null ? "食物" : food.getFoodName();
             String imageFile = food == null ? null : food.getImageName();
 
-            String desc = record.getCalories().intValue() + " 千卡 · 碳水 "
+            String desc = Math.round(record.getCalories().doubleValue()) + " 千卡 · 碳水 "
                     + strip(record.getCarbohydrate()) + "g · 蛋白质 "
                     + strip(record.getProtein()) + "g";
 
             recordList.getChildren().add(buildRow(foodName, desc,
                     timeText(record.getRecordTime()), imageFile, record, food));
         }
+    }
+
+    // 餐次名称：空值或未知餐次归为「其他」
+    private String mealTypeOf(DietRecord record) {
+        if (record.getMealType() == null || record.getMealType().trim().isEmpty()) {
+            return "其他";
+        }
+        String meal = record.getMealType().trim();
+        if ("早餐".equals(meal) || "午餐".equals(meal) || "晚餐".equals(meal) || "加餐".equals(meal)) {
+            return meal;
+        }
+        return "其他";
     }
 
     private HBox buildRow(
@@ -343,6 +400,7 @@ public class DietController {
 
         DatePicker datePicker = new DatePicker(
                 record.getRecordDate() == null ? selectedDate : record.getRecordDate());
+        UiUtil.limitToToday(datePicker);
 
         TextField timeField = new TextField(record.getRecordTime() == null
                 ? LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"))
@@ -490,12 +548,33 @@ public class DietController {
             return;
         }
 
+        // 最近吃过的食物排在前面，方便快速选择
+        List<Long> recentFoodIds = Collections.emptyList();
+        try {
+            recentFoodIds = dietService.getRecentFoodIds(UiSession.getUserId(), 10);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        List<Food> orderedFoods = new ArrayList<>();
+        for (Long foodId : recentFoodIds) {
+            for (Food food : foods) {
+                if (food.getId().equals(foodId) && !orderedFoods.contains(food)) {
+                    orderedFoods.add(food);
+                }
+            }
+        }
+        for (Food food : foods) {
+            if (!orderedFoods.contains(food)) {
+                orderedFoods.add(food);
+            }
+        }
+
         Dialog<ButtonType> dialog = new Dialog<>();
         dialog.setTitle("添加饮食记录");
-        dialog.setHeaderText("选择食物并填写食用重量");
+        dialog.setHeaderText("选择食物并填写食用重量（最近吃过的食物排在前面）");
         UiUtil.styleDialog(dialog);
 
-        ComboBox<Food> foodBox = new ComboBox<>(FXCollections.observableArrayList(foods));
+        ComboBox<Food> foodBox = new ComboBox<>(FXCollections.observableArrayList(orderedFoods));
         foodBox.setPromptText("请选择食物");
         foodBox.setMaxWidth(Double.MAX_VALUE);
         foodBox.setConverter(new StringConverter<Food>() {

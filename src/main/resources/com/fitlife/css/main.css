@@ -1213,3 +1213,41 @@
 .ai-area .scroll-pane .viewport {
     -fx-background-color: transparent;
 }
+
+/* =========================================================
+   食物页筛选 / 排序下拉框
+   ========================================================= */
+.filter-box {
+    -fx-background-color: #F7FAF8;
+    -fx-background-radius: 10px;
+    -fx-border-color: #E4EDE7;
+    -fx-border-radius: 10px;
+    -fx-font-size: 13px;
+    -fx-pref-height: 38px;
+}
+
+.filter-box:focused {
+    -fx-border-color: #35A56B;
+    -fx-background-color: #FFFFFF;
+}
+
+/* =========================================================
+   饮食页按餐次分组标题
+   ========================================================= */
+.diet-meal-header {
+    -fx-padding: 12 4 4 4;
+    -fx-alignment: CENTER_LEFT;
+    -fx-border-color: transparent transparent #DCEBE1 transparent;
+    -fx-border-width: 0 0 1 0;
+}
+
+.diet-meal-title {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #243528;
+}
+
+.diet-meal-sum {
+    -fx-font-size: 12px;
+    -fx-text-fill: #6E8277;
+}

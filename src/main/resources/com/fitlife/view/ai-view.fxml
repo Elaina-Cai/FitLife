@@ -20,6 +20,8 @@
             <Label text="AI 分析建议" styleClass="page-title"/>
             <Region HBox.hgrow="ALWAYS"/>
             <Label fx:id="configStatusLabel" text="未配置模型"/>
+            <Button text="历史记录" styleClass="btn-outline" focusTraversable="false"
+                    onAction="#openHistory"/>
             <Button text="模型设置" styleClass="btn-outline" onAction="#openSettings"/>
         </HBox>
 

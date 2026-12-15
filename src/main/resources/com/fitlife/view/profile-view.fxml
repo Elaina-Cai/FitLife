@@ -101,6 +101,18 @@
                     <Label text="›" styleClass="profile-menu-caret"/>
                 </HBox>
                 <HBox styleClass="profile-menu-item" alignment="CENTER_LEFT"
+                      onMouseClicked="#exportBackup">
+                    <Label text="⬇  导出备份" styleClass="legend-name"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label text="›" styleClass="profile-menu-caret"/>
+                </HBox>
+                <HBox styleClass="profile-menu-item" alignment="CENTER_LEFT"
+                      onMouseClicked="#importBackup">
+                    <Label text="⬆  导入恢复" styleClass="legend-name"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label text="›" styleClass="profile-menu-caret"/>
+                </HBox>
+                <HBox styleClass="profile-menu-item" alignment="CENTER_LEFT"
                       onMouseClicked="#about">
                     <Label text="ⓘ  关于 FitLife" styleClass="legend-name"/>
                     <Region HBox.hgrow="ALWAYS"/>

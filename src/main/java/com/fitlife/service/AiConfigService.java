@@ -2,24 +2,47 @@ package com.fitlife.service;
 
 import com.fitlife.dao.AiConfigDAO;
 import com.fitlife.entity.AiConfig;
+import com.fitlife.util.CryptoUtil;
 
 import java.sql.SQLException;
 
 /**
  * AI 模型配置服务：校验、规范化接口地址并保存到 ai_config 表。
+ * API Key 使用 AES-GCM 加密后存储，读取时自动解密并兼容升级旧版明文数据。
  */
 public class AiConfigService {
 
     private AiConfigDAO aiConfigDAO = new AiConfigDAO();
 
-    // 查询用户的 AI 配置，没有配置返回 null
+    // 查询用户的 AI 配置，没有配置返回 null；API Key 返回解密后的明文
     public AiConfig getConfig(Long userId) throws SQLException {
 
         if (userId == null || userId <= 0) {
             throw new IllegalArgumentException("用户 ID 不合法！");
         }
 
-        return aiConfigDAO.findByUserId(userId);
+        AiConfig config = aiConfigDAO.findByUserId(userId);
+        if (config == null) {
+            return null;
+        }
+
+        String storedKey = config.getApiKey();
+        if (storedKey == null || storedKey.trim().isEmpty()) {
+            return config;
+        }
+
+        if (CryptoUtil.isEncrypted(storedKey)) {
+            config.setApiKey(CryptoUtil.decrypt(storedKey));
+        } else {
+            // 旧版明文 Key：读取时自动升级为密文存储，返回给调用方的仍是明文
+            try {
+                aiConfigDAO.updateApiKey(userId, CryptoUtil.encrypt(storedKey));
+            } catch (SQLException e) {
+                // 升级失败不影响本次读取
+                e.printStackTrace();
+            }
+        }
+        return config;
     }
 
     // 保存 AI 配置（每个用户一条，重复保存会覆盖）
@@ -52,7 +75,8 @@ public class AiConfigService {
         AiConfig config = new AiConfig();
         config.setUserId(userId);
         config.setBaseUrl(normalizedUrl);
-        config.setApiKey(normalizedKey.isEmpty() ? null : normalizedKey);
+        // API Key 加密后入库，避免数据库中被直接看到明文
+        config.setApiKey(normalizedKey.isEmpty() ? null : CryptoUtil.encrypt(normalizedKey));
         config.setModel(normalizedModel.isEmpty() ? null : normalizedModel);
 
         return aiConfigDAO.upsert(config);

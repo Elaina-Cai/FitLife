@@ -159,6 +159,19 @@ public class ExerciseRecordDAO {
         }
     }
 
+    // 删除某个用户的全部运动记录（导入恢复备份前清空当前账号数据）
+    public int deleteByUserId(Long userId) throws SQLException {
+
+        String sql = "DELETE FROM exercise_record WHERE user_id = ?";
+
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setLong(1, userId);
+            return ps.executeUpdate();
+        }
+    }
+
     // 统计用户某一天的运动总时长（分钟）
     public int sumDurationByUserIdAndDate(
             Long userId, java.time.LocalDate exerciseDate

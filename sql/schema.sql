@@ -160,11 +160,26 @@ CREATE TABLE IF NOT EXISTS ai_config (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
     user_id BIGINT NOT NULL UNIQUE,
     base_url VARCHAR(255) NOT NULL,
-    api_key VARCHAR(255) DEFAULT NULL,
+    api_key VARCHAR(512) DEFAULT NULL,
     model VARCHAR(100) DEFAULT NULL,
     create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
     update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 
     CONSTRAINT fk_ai_config_user
     FOREIGN KEY (user_id) REFERENCES user(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB;
+
+-- AI 分析历史表（保存每次成功生成的分析结果，支持回看与删除）
+CREATE TABLE IF NOT EXISTS ai_history (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    user_id BIGINT NOT NULL,
+    analysis_type VARCHAR(20) NOT NULL,
+    model VARCHAR(100) DEFAULT NULL,
+    content TEXT NOT NULL,
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_ai_history_user
+    FOREIGN KEY (user_id) REFERENCES user(id) ON DELETE CASCADE,
+
+    INDEX idx_ai_history_user(user_id, create_time)
     ) ENGINE=InnoDB;

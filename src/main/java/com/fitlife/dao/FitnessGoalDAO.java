@@ -128,6 +128,19 @@ public class FitnessGoalDAO {
         }
     }
 
+    // 删除某个用户的健身目标（导入恢复备份前清空当前账号数据）
+    public int deleteByUserId(Long userId) throws SQLException {
+
+        String sql = "DELETE FROM fitness_goal WHERE user_id = ?";
+
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setLong(1, userId);
+            return ps.executeUpdate();
+        }
+    }
+
     // 将结果集当前行映射为 FitnessGoal 对象
     private FitnessGoal mapRow(ResultSet rs) throws SQLException {
 

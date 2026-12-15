@@ -27,7 +27,8 @@ public class AiService {
 
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(8);
     private static final Duration MODELS_TIMEOUT = Duration.ofSeconds(20);
-    private static final Duration CHAT_TIMEOUT = Duration.ofSeconds(120);
+    // 本地大模型推理可能较慢，对话超时放宽到 5 分钟
+    private static final Duration CHAT_TIMEOUT = Duration.ofSeconds(300);
 
     private final HttpClient client = HttpClient.newBuilder()
             .connectTimeout(CONNECT_TIMEOUT)

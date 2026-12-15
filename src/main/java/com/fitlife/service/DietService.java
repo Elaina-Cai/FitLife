@@ -78,16 +78,26 @@ public class DietService {
         if (record.getMealType() == null || record.getMealType().trim().isEmpty()) {
             throw new IllegalArgumentException("用餐类型不能为空！");
         }
+        record.setMealType(record.getMealType().trim());
+        if (record.getMealType().length() > 20) {
+            throw new IllegalArgumentException("用餐类型不能超过 20 个字符！");
+        }
 
         // 检查食用重量
         if (record.getFoodWeight() == null
                 || record.getFoodWeight().compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("食用重量必须大于 0！");
         }
+        if (record.getFoodWeight().compareTo(new BigDecimal("5000")) > 0) {
+            throw new IllegalArgumentException("食用重量不能超过 5000 克！");
+        }
 
         // 检查日期
         if (record.getRecordDate() == null) {
             throw new IllegalArgumentException("饮食记录日期不能为空！");
+        }
+        if (record.getRecordDate().isAfter(java.time.LocalDate.now())) {
+            throw new IllegalArgumentException("饮食记录日期不能晚于今天！");
         }
 
         // 根据食物 ID 查询食物信息
@@ -233,13 +243,22 @@ public class DietService {
         if (mealType == null || mealType.trim().isEmpty()) {
             throw new IllegalArgumentException("用餐类型不能为空！");
         }
+        if (mealType.trim().length() > 20) {
+            throw new IllegalArgumentException("用餐类型不能超过 20 个字符！");
+        }
 
         if (weight == null || weight.compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("食用重量必须大于 0！");
         }
+        if (weight.compareTo(new BigDecimal("5000")) > 0) {
+            throw new IllegalArgumentException("食用重量不能超过 5000 克！");
+        }
 
         if (recordDate == null) {
             throw new IllegalArgumentException("饮食记录日期不能为空！");
+        }
+        if (recordDate.isAfter(java.time.LocalDate.now())) {
+            throw new IllegalArgumentException("饮食记录日期不能晚于今天！");
         }
 
         Food food = foodDAO.findById(foodId);
@@ -270,6 +289,26 @@ public class DietService {
         }
 
         return dietDAO.deleteByIdAndUserId(id, userId);
+    }
+
+    // 查询用户最近吃过的食物 ID 列表（按最近食用时间倒序），用于添加饮食时优先展示
+    public List<Long> getRecentFoodIds(Long userId, int limit) throws SQLException {
+
+        if (userId == null || userId <= 0) {
+            throw new IllegalArgumentException("用户 ID 不合法！");
+        }
+
+        return dietDAO.findRecentFoodIds(userId, limit);
+    }
+
+    // 删除某个用户的全部饮食记录（导入备份前清空当前账号数据）
+    public int deleteAllByUserId(Long userId) throws SQLException {
+
+        if (userId == null || userId <= 0) {
+            throw new IllegalArgumentException("用户 ID 不合法！");
+        }
+
+        return dietDAO.deleteByUserId(userId);
     }
 
     // 统计用户某一天摄入的总热量、蛋白质、碳水化合物和脂肪

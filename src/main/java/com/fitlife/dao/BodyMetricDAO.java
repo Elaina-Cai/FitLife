@@ -47,6 +47,41 @@ public class BodyMetricDAO {
         return metricList;
     }
 
+    // 查询用户的全部身体指标（按日期升序，用于备份导出）
+    public List<BodyMetric> findAllByUserId(Long userId) throws SQLException {
+
+        String sql = "SELECT * FROM body_metric WHERE user_id = ? ORDER BY record_date ASC";
+
+        List<BodyMetric> metricList = new ArrayList<>();
+
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setLong(1, userId);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    metricList.add(mapRow(rs));
+                }
+            }
+        }
+
+        return metricList;
+    }
+
+    // 删除某个用户的全部身体指标（导入恢复备份前清空当前账号数据）
+    public int deleteByUserId(Long userId) throws SQLException {
+
+        String sql = "DELETE FROM body_metric WHERE user_id = ?";
+
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setLong(1, userId);
+            return ps.executeUpdate();
+        }
+    }
+
     // 查询用户最近一条身体指标
     public BodyMetric findLatestByUserId(Long userId) throws SQLException {
 

@@ -28,6 +28,7 @@ import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.List;
@@ -157,12 +158,12 @@ public class HomeController {
         UiUtil.setCircle(topAvatar, UiUtil.loadAvatar(user == null ? null : user.getAvatar()));
 
         // 今日热量（全部来自后端记录）；没有设置目标时显示 --，不再用默认值兜底
-        int caloriesShown = calories == null ? 0 : calories.intValue();
+        int caloriesShown = calories == null ? 0 : (int) Math.round(calories.doubleValue());
         boolean hasCaloriesGoal = goal != null && goal.getDailyCaloriesGoal() != null
                 && goal.getDailyCaloriesGoal().compareTo(BigDecimal.ZERO) > 0;
         statCalories.setText(String.valueOf(caloriesShown));
         statCaloriesGoal.setText(hasCaloriesGoal
-                ? "/ " + goal.getDailyCaloriesGoal().intValue() + " 千卡" : "/ -- 千卡");
+                ? "/ " + Math.round(goal.getDailyCaloriesGoal().doubleValue()) + " 千卡" : "/ -- 千卡");
         nutritionCenterValue.setText(String.valueOf(caloriesShown));
 
         // 营养比例（按供能比换算，没有饮食记录时全为 0）
@@ -322,13 +323,13 @@ public class HomeController {
             FitnessGoal goal = goalService.getGoal(userId);
             BodyMetric latest = bodyMetricService.getLatest(userId);
 
-            int caloriesShown = calories == null ? 0 : calories.intValue();
+            int caloriesShown = calories == null ? 0 : (int) Math.round(calories.doubleValue());
             boolean hasCaloriesGoal = goal != null && goal.getDailyCaloriesGoal() != null
                     && goal.getDailyCaloriesGoal().compareTo(BigDecimal.ZERO) > 0;
             if (caloriesShown <= 0) {
                 lines.add("• 今天还没有饮食记录，记得按时吃饭哦");
             } else if (hasCaloriesGoal) {
-                int caloriesGoal = goal.getDailyCaloriesGoal().intValue();
+                int caloriesGoal = (int) Math.round(goal.getDailyCaloriesGoal().doubleValue());
                 if (caloriesShown > caloriesGoal) {
                     lines.add("• 今日热量已超出目标 " + (caloriesShown - caloriesGoal) + " 千卡");
                 } else {
@@ -383,6 +384,28 @@ public class HomeController {
                 lines.add("• 最新体重 " + latest.getWeight().stripTrailingZeros().toPlainString()
                         + " kg（" + latest.getRecordDate().format(
                         DateTimeFormatter.ofPattern("M月d日")) + "）");
+            }
+
+            // 本周小结：运动天数、饮食记录天数与累计摄入热量
+            int weeklyDietDays = dietService.getWeeklyRecordDays(userId, today);
+            BigDecimal weeklyCalories = dietService.getWeeklyCalories(userId, today);
+            String weeklyGoalText = goal != null && goal.getWeeklyExerciseDays() != null
+                    ? "（目标 " + goal.getWeeklyExerciseDays() + " 天）" : "";
+            lines.add("• 本周小结：运动 " + weeklyCount + " 天" + weeklyGoalText
+                    + "，饮食记录 " + weeklyDietDays + " 天，累计摄入约 "
+                    + Math.round(weeklyCalories == null ? 0 : weeklyCalories.doubleValue()) + " 千卡");
+
+            // 健身目标到期提醒：已过期、今天到期或 7 天内到期时提示
+            if (goal != null && goal.getEndDate() != null) {
+                long daysLeft = ChronoUnit.DAYS.between(today, goal.getEndDate());
+                if (daysLeft < 0) {
+                    lines.add("• 健身目标已于 " + goal.getEndDate()
+                            + " 到期，可前往「健身目标」页更新目标");
+                } else if (daysLeft == 0) {
+                    lines.add("• 健身目标今天到期，记得查看完成情况并更新目标");
+                } else if (daysLeft <= 7) {
+                    lines.add("• 健身目标还有 " + daysLeft + " 天到期（" + goal.getEndDate() + "）");
+                }
             }
 
             if (goal == null) {

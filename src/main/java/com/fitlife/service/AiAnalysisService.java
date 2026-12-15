@@ -39,6 +39,7 @@ public class AiAnalysisService {
     private final FoodDAO foodDAO = new FoodDAO();
     private final AiConfigService aiConfigService = new AiConfigService();
     private final AiService aiService = new AiService();
+    private final AiHistoryService aiHistoryService = new AiHistoryService();
 
     // 把用户数据整理成给模型（和页面预览）看的文字快照
     public String buildDataSummary(Long userId) throws SQLException {
@@ -252,13 +253,16 @@ public class AiAnalysisService {
         }
 
         String userPrompt = buildUserPrompt(userId, analysisType);
-        return aiService.chat(
+        String content = aiService.chat(
                 config.getBaseUrl(),
                 config.getApiKey(),
                 config.getModel(),
                 buildSystemPrompt(),
                 userPrompt
         );
+        // 保存本次分析结果到历史记录（写入失败不影响结果返回）
+        aiHistoryService.save(userId, analysisType, config.getModel(), content);
+        return content;
     }
 
     // 去掉小数末尾多余的 0，空值显示 --

@@ -1,16 +1,27 @@
 package com.fitlife.controller;
 
 import com.fitlife.entity.AiConfig;
+import com.fitlife.entity.AiHistory;
 import com.fitlife.service.AiAnalysisService;
 import com.fitlife.service.AiConfigService;
+import com.fitlife.service.AiHistoryService;
+import com.fitlife.util.MarkdownUtil;
+import javafx.collections.FXCollections;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
 import javafx.scene.control.TextArea;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
 
+import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.List;
 
@@ -48,6 +59,7 @@ public class AiController {
 
     private final AiConfigService configService = new AiConfigService();
     private final AiAnalysisService analysisService = new AiAnalysisService();
+    private final AiHistoryService historyService = new AiHistoryService();
 
     private List<Button> typeButtons;
 
@@ -118,6 +130,106 @@ public class AiController {
         refresh();
     }
 
+    // 历史记录：查看最近的分析结果，可载入到结果区或删除
+    @FXML
+    private void openHistory() {
+        long userId = UiSession.getUserId();
+        List<AiHistory> historyList;
+        try {
+            historyList = historyService.getRecent(userId, 30);
+        } catch (Exception e) {
+            e.printStackTrace();
+            showAlert("读取历史记录失败，请检查数据库连接！");
+            return;
+        }
+        if (historyList.isEmpty()) {
+            showAlert("暂无历史分析记录，完成一次分析后会自动保存在这里。");
+            return;
+        }
+
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("AI 分析历史");
+        dialog.setHeaderText("最近 " + historyList.size() + " 条分析记录（双击或点击「载入结果」查看）");
+        UiUtil.styleDialog(dialog);
+
+        ListView<AiHistory> listView = new ListView<>(
+                FXCollections.observableArrayList(historyList));
+        listView.setPrefSize(640, 380);
+        listView.setCellFactory(lv -> new ListCell<>() {
+            @Override
+            protected void updateItem(AiHistory item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setText(null);
+                    return;
+                }
+                String time = item.getCreateTime() == null ? ""
+                        : item.getCreateTime().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"));
+                String model = item.getModel() == null ? "未知模型" : item.getModel();
+                // 预览前先清理 Markdown 标记，避免列表中显示 ###、** 等符号
+                String preview = item.getContent() == null ? ""
+                        : MarkdownUtil.renderForTextArea(item.getContent())
+                        .replaceAll("\\s+", " ").trim();
+                if (preview.length() > 42) {
+                    preview = preview.substring(0, 42) + "…";
+                }
+                setText(time + "  ·  " + item.getAnalysisType() + "  ·  " + model
+                        + "\n" + preview);
+            }
+        });
+
+        dialog.getDialogPane().setContent(listView);
+        ButtonType loadType = new ButtonType("载入结果", ButtonBar.ButtonData.OK_DONE);
+        ButtonType deleteType = new ButtonType("删除所选", ButtonBar.ButtonData.LEFT);
+        ButtonType closeType = new ButtonType("关闭", ButtonBar.ButtonData.CANCEL_CLOSE);
+        dialog.getDialogPane().getButtonTypes().addAll(loadType, deleteType, closeType);
+
+        // 双击列表项直接载入结果
+        listView.setOnMouseClicked(e -> {
+            if (e.getClickCount() == 2 && listView.getSelectionModel().getSelectedItem() != null) {
+                dialog.setResult(loadType);
+                dialog.close();
+            }
+        });
+
+        ButtonType result = dialog.showAndWait().orElse(null);
+        if (result == loadType) {
+            AiHistory selected = listView.getSelectionModel().getSelectedItem();
+            if (selected == null) {
+                showAlert("请先选择一条历史记录！");
+                return;
+            }
+            resultArea.setText(MarkdownUtil.renderForTextArea(selected.getContent()));
+            String time = selected.getCreateTime() == null ? ""
+                    : selected.getCreateTime().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"));
+            analysisStatus.setText("已载入历史记录 · " + selected.getAnalysisType()
+                    + (time.isEmpty() ? "" : " · " + time));
+            analysisStatus.setStyle("-fx-font-size: 12px; -fx-text-fill: #35A56B;");
+        } else if (result == deleteType) {
+            AiHistory selected = listView.getSelectionModel().getSelectedItem();
+            if (selected == null) {
+                showAlert("请先选择要删除的历史记录！");
+                return;
+            }
+            try {
+                historyService.delete(selected.getId(), userId);
+                showAlert("已删除该条历史记录。");
+            } catch (Exception e) {
+                e.printStackTrace();
+                showAlert("删除失败，请检查数据库连接！");
+            }
+        }
+    }
+
+    private void showAlert(String message) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle("提示");
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        UiUtil.styleDialog(alert);
+        alert.showAndWait();
+    }
+
     @FXML
     private void selectAll() {
         selectType(typeAll, AiAnalysisService.TYPE_ALL);
@@ -172,7 +284,8 @@ public class AiController {
             analyzing = false;
             analyzeButton.setDisable(false);
             analyzeButton.setText("开始分析");
-            resultArea.setText(task.getValue());
+            // 模型回复可能带有 Markdown 标记，展示前做轻量清理
+            resultArea.setText(MarkdownUtil.renderForTextArea(task.getValue()));
             analysisStatus.setText("分析完成 · " + type + " · 内容由 AI 生成，仅供参考");
             analysisStatus.setStyle("-fx-font-size: 12px; -fx-text-fill: #35A56B;");
         });

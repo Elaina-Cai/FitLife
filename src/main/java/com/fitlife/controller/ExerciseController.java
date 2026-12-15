@@ -310,7 +310,7 @@ public class ExerciseController {
 
             recordList.getChildren().add(buildRow(name, desc,
                     dateLabel(record.getExerciseDate()),
-                    imageFile, record.getId()));
+                    imageFile, record));
         }
     }
 
@@ -369,7 +369,8 @@ public class ExerciseController {
         return date.getMonthValue() + "月" + date.getDayOfMonth() + "日";
     }
 
-    private HBox buildRow(String name, String desc, String time, String imageFile, Long recordId) {
+    private HBox buildRow(String name, String desc, String time, String imageFile,
+                          ExerciseRecord record) {
         HBox row = new HBox();
         row.getStyleClass().add("record-item");
         row.setAlignment(Pos.CENTER_LEFT);
@@ -402,14 +403,100 @@ public class ExerciseController {
         Label timeLabel = new Label(time);
         timeLabel.getStyleClass().add("record-time");
 
-        // 行尾的「⋯」按钮：点击可删除这条运动记录
-        Button moreButton = new Button("⋯");
-        moreButton.getStyleClass().add("more-button");
-        moreButton.setFocusTraversable(false);
-        moreButton.setOnAction(e -> confirmDeleteRecord(recordId));
+        // 行尾操作按钮：编辑 / 删除
+        Button editButton = new Button("编辑");
+        editButton.getStyleClass().add("record-action");
+        editButton.setFocusTraversable(false);
+        editButton.setOnAction(e -> editRecord(record));
 
-        row.getChildren().addAll(texts, timeLabel, moreButton);
+        Button deleteButton = new Button("删除");
+        deleteButton.getStyleClass().addAll("record-action", "record-action-danger");
+        deleteButton.setFocusTraversable(false);
+        deleteButton.setOnAction(e -> confirmDeleteRecord(record.getId()));
+
+        HBox actions = new HBox(4, editButton, deleteButton);
+        actions.setAlignment(Pos.CENTER_RIGHT);
+
+        row.getChildren().addAll(texts, timeLabel, actions);
         return row;
+    }
+
+    // 修改运动记录：可调整名称、类型、时长、日期与备注，保存时按 MET 重新计算消耗
+    private void editRecord(ExerciseRecord record) {
+        if (record == null) {
+            return;
+        }
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("修改运动记录");
+        dialog.setHeaderText("修改运动记录（保存后会按 MET 重新计算消耗）");
+        UiUtil.styleDialog(dialog);
+
+        TextField nameField = new TextField(
+                record.getExerciseName() == null ? "" : record.getExerciseName());
+        nameField.setPromptText("例如：慢跑");
+
+        ComboBox<String> typeBox = new ComboBox<>(
+                FXCollections.observableArrayList("有氧", "力量", "瑜伽", "球类", "其他"));
+        String currentType = record.getExerciseType() == null ? "有氧" : record.getExerciseType().trim();
+        if (!typeBox.getItems().contains(currentType)) {
+            typeBox.getItems().add(currentType);
+        }
+        typeBox.setValue(currentType);
+        typeBox.setMaxWidth(Double.MAX_VALUE);
+
+        TextField durationField = new TextField(String.valueOf(record.getDuration()));
+        durationField.setPromptText("分钟");
+
+        DatePicker datePicker = new DatePicker(
+                record.getExerciseDate() == null ? selectedDate : record.getExerciseDate());
+        UiUtil.limitToToday(datePicker);
+
+        TextField remarkField = new TextField(
+                record.getRemark() == null ? "" : record.getRemark());
+        remarkField.setPromptText("选填");
+
+        GridPane grid = new GridPane();
+        grid.getStyleClass().add("form-grid");
+        grid.setHgap(12);
+        grid.setVgap(10);
+        grid.addRow(0, new Label("运动名称"), nameField);
+        grid.addRow(1, new Label("运动类型"), typeBox);
+        grid.addRow(2, new Label("时长（分钟）"), durationField);
+        grid.addRow(3, new Label("运动日期"), datePicker);
+        grid.addRow(4, new Label("备注"), remarkField);
+
+        dialog.getDialogPane().setContent(grid);
+        ButtonType okType = new ButtonType("保存", ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().addAll(
+                okType, new ButtonType("取消", ButtonBar.ButtonData.CANCEL_CLOSE));
+
+        dialog.showAndWait().ifPresent(result -> {
+            if (result != okType) {
+                return;
+            }
+            try {
+                int duration = Integer.parseInt(durationField.getText().trim());
+                LocalDate date = datePicker.getValue() == null
+                        ? record.getExerciseDate() : datePicker.getValue();
+                exerciseService.update(
+                        record.getId(),
+                        UiSession.getUserId(),
+                        nameField.getText(),
+                        typeBox.getValue(),
+                        duration,
+                        date,
+                        remarkField.getText()
+                );
+                refresh();
+            } catch (NumberFormatException e) {
+                showAlert("时长请输入整数！");
+            } catch (IllegalArgumentException e) {
+                showAlert(e.getMessage());
+            } catch (Exception e) {
+                showAlert("保存失败，请检查数据库连接！");
+                e.printStackTrace();
+            }
+        });
     }
 
     // 删除一条运动记录（带确认）
@@ -422,18 +509,19 @@ public class ExerciseController {
         confirm.setHeaderText(null);
         confirm.setContentText("确定删除这条运动记录吗？");
         UiUtil.styleDialog(confirm);
-        confirm.showAndWait().ifPresent(result -> {
-            if (result != ButtonType.OK) {
-                return;
-            }
-            try {
-                exerciseService.delete(recordId, UiSession.getUserId());
-                refresh();
-            } catch (Exception e) {
-                showAlert("删除失败，请检查数据库连接！");
-                e.printStackTrace();
-            }
-        });
+        ButtonType deleteType = new ButtonType("删除", ButtonBar.ButtonData.OK_DONE);
+        confirm.getButtonTypes().setAll(
+                deleteType, new ButtonType("取消", ButtonBar.ButtonData.CANCEL_CLOSE));
+        if (confirm.showAndWait().orElse(null) != deleteType) {
+            return;
+        }
+        try {
+            exerciseService.delete(recordId, UiSession.getUserId());
+            refresh();
+        } catch (Exception e) {
+            showAlert("删除失败，请检查数据库连接！");
+            e.printStackTrace();
+        }
     }
 
     @FXML
@@ -489,6 +577,7 @@ public class ExerciseController {
         durationField.setPromptText("分钟");
 
         DatePicker datePicker = new DatePicker(selectedDate);
+        UiUtil.limitToToday(datePicker);
 
         TextField remarkField = new TextField();
         remarkField.setPromptText("选填");

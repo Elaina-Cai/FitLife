@@ -190,6 +190,66 @@ public class FoodDAO {
         }
     }
 
+    // 统计某个食物被多少条饮食记录引用
+    public int countDietReferences(Long foodId) throws SQLException {
+
+        String sql = "SELECT COUNT(*) AS ref_count FROM diet_record WHERE food_id = ?";
+
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setLong(1, foodId);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt("ref_count");
+                }
+                return 0;
+            }
+        }
+    }
+
+    // 在同一事务中删除引用该食物的饮食记录并删除食物本身，避免外键约束导致删除失败
+    public boolean deleteWithDietRecords(Long foodId) throws SQLException {
+
+        try (Connection conn = DBUtil.getConnection()) {
+            boolean oldAutoCommit = conn.getAutoCommit();
+            conn.setAutoCommit(false);
+            try (PreparedStatement deleteDiet = conn.prepareStatement(
+                    "DELETE FROM diet_record WHERE food_id = ?");
+                 PreparedStatement deleteFood = conn.prepareStatement(
+                         "DELETE FROM food WHERE id = ?")) {
+
+                deleteDiet.setLong(1, foodId);
+                deleteDiet.executeUpdate();
+
+                deleteFood.setLong(1, foodId);
+                boolean deleted = deleteFood.executeUpdate() > 0;
+
+                conn.commit();
+                return deleted;
+            } catch (SQLException e) {
+                conn.rollback();
+                throw e;
+            } finally {
+                conn.setAutoCommit(oldAutoCommit);
+            }
+        }
+    }
+
+    // 删除某个用户的全部自定义食物（导入恢复备份前清空，调用前需先清理引用它们的饮食记录）
+    public int deleteCustomByUserId(Long userId) throws SQLException {
+
+        String sql = "DELETE FROM food WHERE user_id = ?";
+
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setLong(1, userId);
+            return ps.executeUpdate();
+        }
+    }
+
     // 将结果集当前行映射为 Food 对象
     private Food mapRow(ResultSet rs) throws SQLException {
 

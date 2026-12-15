@@ -7,6 +7,8 @@ import javafx.beans.binding.Bindings;
 import javafx.collections.ObservableList;
 import javafx.scene.Node;
 import javafx.scene.chart.PieChart;
+import javafx.scene.control.DateCell;
+import javafx.scene.control.DatePicker;
 import javafx.scene.control.Dialog;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
@@ -15,6 +17,7 @@ import javafx.scene.shape.Rectangle;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 
 /**
  * 界面通用小工具：图片加载、圆角裁切与圆形裁切。
@@ -33,6 +36,22 @@ public final class UiUtil {
     public static void styleDialog(Dialog<?> dialog) {
         dialog.getDialogPane().getStylesheets().add(
                 UiUtil.class.getResource("/com/fitlife/css/main.css").toExternalForm());
+    }
+
+    /**
+     * 限制日期选择器不能选择今天之后的日期（饮食、运动记录不允许未来日期）。
+     */
+    public static void limitToToday(DatePicker picker) {
+        picker.setDayCellFactory(dp -> new DateCell() {
+            @Override
+            public void updateItem(LocalDate item, boolean empty) {
+                super.updateItem(item, empty);
+                if (item != null && item.isAfter(LocalDate.now())) {
+                    setDisable(true);
+                    setStyle("-fx-background-color: #F1F5F2; -fx-text-fill: #B7C4BB;");
+                }
+            }
+        });
     }
 
     public static Image loadImage(String fileName) {

@@ -3,6 +3,7 @@ package com.fitlife.controller;
 import com.fitlife.entity.BodyMetric;
 import com.fitlife.entity.User;
 import com.fitlife.service.AvatarService;
+import com.fitlife.service.BackupService;
 import com.fitlife.service.BodyMetricService;
 import com.fitlife.service.UserService;
 import javafx.collections.FXCollections;
@@ -58,6 +59,7 @@ public class ProfileController {
     private final UserService userService = new UserService();
     private final BodyMetricService bodyMetricService = new BodyMetricService();
     private final AvatarService avatarService = new AvatarService();
+    private final BackupService backupService = new BackupService();
 
     private User profile;
 
@@ -278,6 +280,88 @@ public class ProfileController {
     @FXML
     private void changePassword() {
         AccountDialogs.showChangePasswordDialog();
+    }
+
+    // 导出当前账号的数据备份（JSON 文件）
+    @FXML
+    private void exportBackup() {
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("导出备份");
+        chooser.getExtensionFilters().add(
+                new FileChooser.ExtensionFilter("FitLife 备份文件（*.json）", "*.json"));
+        chooser.setInitialFileName("fitlife-backup-" + UiSession.getUserId() + "-"
+                + LocalDate.now() + ".json");
+        Path startDir = lastAvatarDir != null
+                ? lastAvatarDir.toPath()
+                : Paths.get(System.getProperty("user.home"), "Documents");
+        if (Files.isDirectory(startDir)) {
+            chooser.setInitialDirectory(startDir.toFile());
+        }
+
+        File file = chooser.showSaveDialog(profileAvatar.getScene() == null
+                ? null : profileAvatar.getScene().getWindow());
+        if (file == null) {
+            return;
+        }
+        if (!file.getName().toLowerCase().endsWith(".json")) {
+            file = new File(file.getParentFile(), file.getName() + ".json");
+        }
+        lastAvatarDir = file.getParentFile();
+        try {
+            String summary = backupService.exportBackup(UiSession.getUserId(), file);
+            showAlert("备份导出成功！\n保存位置：" + file.getAbsolutePath() + "\n导出内容：" + summary);
+        } catch (IllegalArgumentException e) {
+            showAlert(e.getMessage());
+        } catch (Exception e) {
+            showAlert("导出失败，请检查文件是否可写或数据库连接是否正常！");
+            e.printStackTrace();
+        }
+    }
+
+    // 从 JSON 备份文件恢复当前账号的数据（覆盖当前账号已有数据，不影响其他账号）
+    @FXML
+    private void importBackup() {
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("导入恢复备份");
+        chooser.getExtensionFilters().add(
+                new FileChooser.ExtensionFilter("FitLife 备份文件（*.json）", "*.json"));
+        Path startDir = lastAvatarDir != null
+                ? lastAvatarDir.toPath()
+                : Paths.get(System.getProperty("user.home"), "Documents");
+        if (Files.isDirectory(startDir)) {
+            chooser.setInitialDirectory(startDir.toFile());
+        }
+
+        File file = chooser.showOpenDialog(profileAvatar.getScene() == null
+                ? null : profileAvatar.getScene().getWindow());
+        if (file == null) {
+            return;
+        }
+        lastAvatarDir = file.getParentFile();
+
+        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+        confirm.setTitle("导入恢复备份");
+        confirm.setHeaderText(null);
+        confirm.setContentText("导入备份将覆盖当前账号的饮食记录、运动记录、体重记录、健身目标和自定义食物，"
+                + "确定继续吗？\n（其他账号的数据不受影响）");
+        UiUtil.styleDialog(confirm);
+        ButtonType importType = new ButtonType("导入恢复", ButtonBar.ButtonData.OK_DONE);
+        confirm.getButtonTypes().setAll(
+                importType, new ButtonType("取消", ButtonBar.ButtonData.CANCEL_CLOSE));
+        if (confirm.showAndWait().orElse(null) != importType) {
+            return;
+        }
+
+        try {
+            String summary = backupService.importBackup(UiSession.getUserId(), file);
+            refresh();
+            showAlert("备份导入成功！\n恢复内容：" + summary);
+        } catch (IllegalArgumentException e) {
+            showAlert(e.getMessage());
+        } catch (Exception e) {
+            showAlert("导入失败，请检查备份文件内容或数据库连接！");
+            e.printStackTrace();
+        }
     }
 
     @FXML

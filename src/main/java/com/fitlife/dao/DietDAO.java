@@ -162,6 +162,46 @@ public class DietDAO {
         }
     }
 
+    // 删除某个用户的全部饮食记录（用于导入恢复备份前清空当前账号数据）
+    public int deleteByUserId(Long userId) throws SQLException {
+
+        String sql = "DELETE FROM diet_record WHERE user_id = ?";
+
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setLong(1, userId);
+            return ps.executeUpdate();
+        }
+    }
+
+    // 查询用户最近吃过的食物 ID（按最近食用日期、时间排序，去重，用于添加饮食时优先展示）
+    public List<Long> findRecentFoodIds(Long userId, int limit) throws SQLException {
+
+        List<Long> foodIds = new ArrayList<>();
+        int safeLimit = Math.max(1, Math.min(limit, 50));
+
+        String sql = "SELECT food_id FROM diet_record WHERE user_id = ? " +
+                "GROUP BY food_id " +
+                "ORDER BY MAX(record_date) DESC, MAX(record_time) DESC, MAX(id) DESC " +
+                "LIMIT ?";
+
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setLong(1, userId);
+            ps.setInt(2, safeLimit);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    foodIds.add(rs.getLong("food_id"));
+                }
+            }
+        }
+
+        return foodIds;
+    }
+
     // 统计用户某一天摄入的总热量、蛋白质、碳水化合物和脂肪
     public DailyNutritionSummary sumByUserIdAndDate(
             Long userId, java.time.LocalDate recordDate

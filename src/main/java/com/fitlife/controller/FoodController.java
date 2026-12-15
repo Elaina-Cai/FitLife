@@ -38,7 +38,9 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * 食物管理页控制器：只展示系统内置食物与当前账号自己添加的自定义食物，
@@ -51,6 +53,12 @@ public class FoodController {
 
     @FXML
     private TextField searchField;
+
+    @FXML
+    private ComboBox<String> categoryFilter;
+
+    @FXML
+    private ComboBox<String> sortBox;
 
     @FXML
     private GridPane foodGrid;
@@ -66,9 +74,21 @@ public class FoodController {
 
     @FXML
     private void initialize() {
+        // 类别筛选与排序选项，配合关键字搜索一起作用于食物网格
+        categoryFilter.getItems().setAll(
+                "全部类别", "主食", "肉类", "蛋类", "蔬菜", "水果", "饮品", "其他");
+        categoryFilter.setValue("全部类别");
+        sortBox.getItems().setAll(
+                "默认排序", "热量从低到高", "热量从高到低", "蛋白质从高到低");
+        sortBox.setValue("默认排序");
+
         loadFoods();
         searchField.textProperty().addListener(
                 (observable, oldValue, newValue) -> render(newValue));
+        categoryFilter.valueProperty().addListener(
+                (observable, oldValue, newValue) -> render(searchField.getText()));
+        sortBox.valueProperty().addListener(
+                (observable, oldValue, newValue) -> render(searchField.getText()));
 
         // 如果是从首页搜索跳转过来的，自动带上关键字过滤
         String keyword = MainController.consumePendingFoodKeyword();
@@ -109,13 +129,42 @@ public class FoodController {
         foodGrid.getChildren().clear();
         foodGrid.getRowConstraints().clear();
 
+        String lowerKeyword = keyword == null ? "" : keyword.trim().toLowerCase(Locale.ROOT);
+        String selectedCategory = categoryFilter.getValue() == null
+                ? "全部类别" : categoryFilter.getValue();
+
         List<Food> filtered = new ArrayList<>();
         for (Food food : allFoods) {
-            if (keyword == null || keyword.trim().isEmpty()
-                    || (food.getFoodName() != null
-                    && food.getFoodName().contains(keyword.trim()))) {
-                filtered.add(food);
+            // 关键字搜索忽略大小写
+            String foodName = food.getFoodName() == null
+                    ? "" : food.getFoodName().toLowerCase(Locale.ROOT);
+            if (!lowerKeyword.isEmpty() && !foodName.contains(lowerKeyword)) {
+                continue;
             }
+            // 类别筛选：未填写类别的食物归为「其他」
+            if (!"全部类别".equals(selectedCategory)) {
+                String category = food.getCategory() == null || food.getCategory().trim().isEmpty()
+                        ? "其他" : food.getCategory().trim();
+                if (!selectedCategory.equals(category)) {
+                    continue;
+                }
+            }
+            filtered.add(food);
+        }
+
+        // 排序方式：默认保持设计稿顺序，其余按数值排序
+        String sort = sortBox.getValue() == null ? "默认排序" : sortBox.getValue();
+        if ("热量从低到高".equals(sort)) {
+            filtered.sort(Comparator.comparing(
+                    (Food f) -> f.getCalories() == null ? BigDecimal.ZERO : f.getCalories()));
+        } else if ("热量从高到低".equals(sort)) {
+            filtered.sort(Comparator.comparing(
+                    (Food f) -> f.getCalories() == null ? BigDecimal.ZERO : f.getCalories())
+                    .reversed());
+        } else if ("蛋白质从高到低".equals(sort)) {
+            filtered.sort(Comparator.comparing(
+                    (Food f) -> f.getProtein() == null ? BigDecimal.ZERO : f.getProtein())
+                    .reversed());
         }
 
         int cols = 4;
@@ -198,7 +247,7 @@ public class FoodController {
         name.getStyleClass().add("food-name");
 
         String unit = unitOf(food);
-        Label calory = new Label(food.getCalories().intValue() + " 千卡/" + unit);
+        Label calory = new Label(Math.round(food.getCalories().doubleValue()) + " 千卡/" + unit);
         calory.getStyleClass().add("food-calory");
 
         card.getChildren().addAll(name, calory);
@@ -397,11 +446,7 @@ public class FoodController {
                 BigDecimal protein = new BigDecimal(proteinField.getText().trim());
                 BigDecimal carbohydrate = new BigDecimal(carbField.getText().trim());
                 BigDecimal fat = new BigDecimal(fatField.getText().trim());
-                if (calories.compareTo(BigDecimal.ZERO) < 0 || protein.compareTo(BigDecimal.ZERO) < 0
-                        || carbohydrate.compareTo(BigDecimal.ZERO) < 0 || fat.compareTo(BigDecimal.ZERO) < 0) {
-                    showAlert("营养数值不能为负数！");
-                    return;
-                }
+                validateNutrition(calories, protein, carbohydrate, fat);
 
                 Food updated = new Food();
                 updated.setId(food.getId());
@@ -495,30 +540,65 @@ public class FoodController {
         }
     }
 
-    // 删除自己添加的自定义食物（已被饮食记录引用时给出提示）
+    // 删除自己添加的自定义食物：被饮食记录引用时提示引用条数，并允许连同相关记录一并删除
     private void deleteFood(Food food) {
+        int refCount = 0;
+        try {
+            refCount = foodDAO.countDietReferences(food.getId());
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
         Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
         confirm.setTitle("删除食物");
         confirm.setHeaderText(null);
-        confirm.setContentText("确定删除自定义食物「" + food.getFoodName() + "」吗？");
         UiUtil.styleDialog(confirm);
-        ButtonType okType = new ButtonType("删除", ButtonBar.ButtonData.OK_DONE);
+        ButtonType deleteType;
+        if (refCount > 0) {
+            confirm.setContentText("自定义食物「" + food.getFoodName() + "」已被 " + refCount
+                    + " 条饮食记录引用。\n删除食物将同时删除这 " + refCount
+                    + " 条饮食记录，确定继续吗？");
+            deleteType = new ButtonType("一并删除", ButtonBar.ButtonData.OK_DONE);
+        } else {
+            confirm.setContentText("确定删除自定义食物「" + food.getFoodName() + "」吗？");
+            deleteType = new ButtonType("删除", ButtonBar.ButtonData.OK_DONE);
+        }
         confirm.getButtonTypes().setAll(
-                okType, new ButtonType("取消", ButtonBar.ButtonData.CANCEL_CLOSE));
-        if (confirm.showAndWait().orElse(null) != okType) {
+                deleteType, new ButtonType("取消", ButtonBar.ButtonData.CANCEL_CLOSE));
+        if (confirm.showAndWait().orElse(null) != deleteType) {
             return;
         }
         try {
             String oldImage = food.getImageName();
-            if (foodDAO.deleteById(food.getId())) {
+            if (foodDAO.deleteWithDietRecords(food.getId())) {
                 FoodImageService.deleteCustomImage(oldImage);
                 loadFoods();
+                showAlert(refCount > 0
+                        ? "已删除食物「" + food.getFoodName() + "」及 " + refCount + " 条相关饮食记录。"
+                        : "已删除食物「" + food.getFoodName() + "」。");
             }
         } catch (SQLException e) {
-            showAlert("该食物已被饮食记录引用，无法删除！");
+            showAlert("删除失败：该食物仍被饮食记录引用！");
         } catch (Exception e) {
             showAlert("删除失败，请检查数据库连接！");
             e.printStackTrace();
+        }
+    }
+
+    // 校验营养数值：非负，且不超过每 100g/100ml 的合理上限（热量 1000 千卡、三大营养素 100 克）
+    private void validateNutrition(BigDecimal calories, BigDecimal protein,
+                                   BigDecimal carbohydrate, BigDecimal fat) {
+        if (calories.compareTo(BigDecimal.ZERO) < 0 || protein.compareTo(BigDecimal.ZERO) < 0
+                || carbohydrate.compareTo(BigDecimal.ZERO) < 0 || fat.compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("营养数值不能为负数！");
+        }
+        if (calories.compareTo(new BigDecimal("1000")) > 0) {
+            throw new IllegalArgumentException("热量不能超过 1000 千卡！");
+        }
+        if (protein.compareTo(new BigDecimal("100")) > 0
+                || carbohydrate.compareTo(new BigDecimal("100")) > 0
+                || fat.compareTo(new BigDecimal("100")) > 0) {
+            throw new IllegalArgumentException("蛋白质、碳水、脂肪不能超过 100 克！");
         }
     }
 
@@ -685,6 +765,10 @@ public class FoodController {
                     showAlert("食物名称不能为空！");
                     return;
                 }
+                if (name.length() > 100) {
+                    showAlert("食物名称不能超过 100 个字符！");
+                    return;
+                }
 
                 // 同名校验只在当前账号可见范围内进行（内置 + 本人自定义），不同账号互不影响
                 if (foodDAO.findByName(name, UiSession.getUserId()) != null) {
@@ -700,11 +784,7 @@ public class FoodController {
                 BigDecimal protein = new BigDecimal(proteinField.getText().trim());
                 BigDecimal carbohydrate = new BigDecimal(carbField.getText().trim());
                 BigDecimal fat = new BigDecimal(fatField.getText().trim());
-                if (calories.compareTo(BigDecimal.ZERO) < 0 || protein.compareTo(BigDecimal.ZERO) < 0
-                        || carbohydrate.compareTo(BigDecimal.ZERO) < 0 || fat.compareTo(BigDecimal.ZERO) < 0) {
-                    showAlert("营养数值不能为负数！");
-                    return;
-                }
+                validateNutrition(calories, protein, carbohydrate, fat);
                 food.setCalories(calories);
                 food.setProtein(protein);
                 food.setCarbohydrate(carbohydrate);
