@@ -118,17 +118,10 @@ SET nickname = 'Elaina', height = 165, weight = 52.5, age = 20, gender = '女',
     avatar = 'avatar-elaina.png'
 WHERE username = 'testuser';
 
--- 其他已存在用户如果资料为空，补一份默认资料
-UPDATE user
-SET height = COALESCE(height, 165),
-    weight = COALESCE(weight, 52.5),
-    age = COALESCE(age, 20),
-    gender = COALESCE(gender, '女')
-WHERE height IS NULL OR weight IS NULL OR age IS NULL OR gender IS NULL;
 
 -- =========================================================
 -- 5. 最近 30 天的演示记录（先清理再写入，可重复执行）
---    说明：只为当前已存在的用户生成，新注册用户的页面从 0 开始统计
+--    说明：演示数据只写入 testuser 一个账号，其他用户/新注册用户的页面从 0 开始统计
 -- =========================================================
 
 SET @today = CURDATE();
@@ -155,7 +148,8 @@ CROSS JOIN (
     UNION ALL SELECT 2, 52.8, 24.2
     UNION ALL SELECT 1, 52.6, 24.0
     UNION ALL SELECT 0, 52.5, 23.9
-) m;
+) m
+WHERE u.username = 'testuser';
 
 -- 5.2 今日饮食记录（按食物每 100g 营养换算，记录时间取真实时间点）
 INSERT INTO diet_record
@@ -175,7 +169,8 @@ CROSS JOIN (
     UNION ALL SELECT '苹果', '加餐', 100, '15:30:00'
     UNION ALL SELECT '三文鱼', '晚餐', 150, '18:40:00'
 ) d
-JOIN food f ON f.food_name = d.food_name;
+JOIN food f ON f.food_name = d.food_name
+WHERE u.username = 'testuser';
 
 -- 5.3 前两天饮食记录（方便切换日期查看）
 INSERT INTO diet_record
@@ -195,7 +190,8 @@ CROSS JOIN (
     UNION ALL SELECT '鸡胸肉', '午餐', 150, 2, '12:30:00'
     UNION ALL SELECT '苹果', '加餐', 100, 2, '16:00:00'
 ) d
-JOIN food f ON f.food_name = d.food_name;
+JOIN food f ON f.food_name = d.food_name
+WHERE u.username = 'testuser';
 
 -- 5.4 运动记录：MET 与消耗按公式计算后作为快照写入
 --     消耗(kcal) = MET × 3.5 × 体重(kg) ÷ 200 × 时长(分钟)
@@ -213,7 +209,8 @@ CROSS JOIN (
     UNION ALL SELECT '力量训练', '力量', 50, DATE_SUB(@weekMon, INTERVAL 3 DAY)
     UNION ALL SELECT '跑步', '有氧', 35, DATE_SUB(@weekMon, INTERVAL 1 DAY)
 ) e
-JOIN exercise_met m ON m.name = e.exercise_name;
+JOIN exercise_met m ON m.name = e.exercise_name
+WHERE u.username = 'testuser';
 
 -- 5.5 健身目标（每个用户一条）
 INSERT INTO fitness_goal
@@ -223,6 +220,7 @@ SELECT u.id, '减脂塑形',
        DATE_SUB(@today, INTERVAL 60 DAY), DATE_ADD(@today, INTERVAL 30 DAY),
        4, 60, 2000, 100, 250, 60
 FROM user u
+WHERE u.username = 'testuser'
 ON DUPLICATE KEY UPDATE
     goal_name = VALUES(goal_name),
     start_date = VALUES(start_date),
