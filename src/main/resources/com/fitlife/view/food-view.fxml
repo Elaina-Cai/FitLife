@@ -29,7 +29,7 @@
         </HBox>
 
         <!-- ========== 食物网格 ========== -->
-        <GridPane fx:id="foodGrid" hgap="16" vgap="16" VBox.vgrow="ALWAYS">
+        <GridPane fx:id="foodGrid" hgap="16" vgap="16" alignment="TOP_LEFT">
 
             <columnConstraints>
                 <ColumnConstraints hgrow="ALWAYS" percentWidth="25"/>

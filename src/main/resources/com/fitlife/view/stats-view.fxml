@@ -8,6 +8,7 @@
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
 <ScrollPane fitToWidth="true" fitToHeight="true" styleClass="page-scroll"
@@ -45,21 +46,27 @@
                 </HBox>
             </HBox>
 
-            <LineChart fx:id="weightLine" legendVisible="false"
-                       horizontalGridLinesVisible="true"
-                       verticalGridLinesVisible="false"
-                       VBox.vgrow="ALWAYS"
-                       minHeight="300" prefHeight="330">
-                <xAxis>
-                    <CategoryAxis fx:id="xAxis" side="BOTTOM" tickMarkVisible="false"/>
-                </xAxis>
-                <yAxis>
-                    <NumberAxis fx:id="yAxis" side="LEFT" lowerBound="50" upperBound="55"
-                                tickUnit="1" minorTickVisible="false"
-                                tickMarkVisible="false" forceZeroInRange="false"
-                                autoRanging="false"/>
-                </yAxis>
-            </LineChart>
+            <StackPane VBox.vgrow="ALWAYS">
+                <LineChart fx:id="weightLine" legendVisible="false"
+                           horizontalGridLinesVisible="true"
+                           verticalGridLinesVisible="false"
+                           animated="false"
+                           VBox.vgrow="ALWAYS"
+                           minHeight="300" prefHeight="330">
+                    <xAxis>
+                        <CategoryAxis fx:id="xAxis" side="BOTTOM" tickMarkVisible="false"/>
+                    </xAxis>
+                    <yAxis>
+                        <NumberAxis fx:id="yAxis" side="LEFT" lowerBound="50" upperBound="54"
+                                    tickUnit="1" minorTickVisible="false"
+                                    tickMarkVisible="false" forceZeroInRange="false"
+                                    autoRanging="false"/>
+                    </yAxis>
+                </LineChart>
+                <Label fx:id="chartAnnotation" text="52.5 kg" styleClass="chart-annotation"
+                       visible="false" managed="false" mouseTransparent="true"
+                       StackPane.alignment="TOP_LEFT"/>
+            </StackPane>
         </VBox>
 
     </VBox>

@@ -5,6 +5,7 @@ import com.fitlife.entity.Food;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
@@ -92,8 +93,9 @@ public class FoodController {
         int rows = Math.max(1, (int) Math.ceil(filtered.size() / (double) cols));
         for (int r = 0; r < rows; r++) {
             RowConstraints rc = new RowConstraints();
-            rc.setPercentHeight(100.0 / rows);
-            rc.setVgrow(Priority.ALWAYS);
+            rc.setMinHeight(186);
+            rc.setPrefHeight(186);
+            rc.setVgrow(Priority.NEVER);
             foodGrid.getRowConstraints().add(rc);
         }
 
@@ -113,14 +115,18 @@ public class FoodController {
         VBox card = new VBox();
         card.getStyleClass().add("food-card");
         card.setAlignment(Pos.CENTER);
-        card.setSpacing(10);
+        card.setSpacing(6);
+        card.setMinHeight(186);
+        card.setPrefHeight(186);
 
         String imageFile = UiUtil.foodImage(food.getFoodName());
         if (imageFile != null) {
             ImageView imageView = new ImageView();
-            imageView.setFitWidth(110);
-            imageView.setFitHeight(110);
-            UiUtil.setRounded(imageView, imageFile, 14);
+            imageView.setFitWidth(152);
+            imageView.setFitHeight(95);
+            UiUtil.setRounded(imageView, imageFile, 12);
+            // 正方形原图裁成 16:10 的横图，贴近参考图的卡片封面比例
+            imageView.setViewport(new Rectangle2D(0, 300, 1536, 960));
             card.getChildren().add(imageView);
         } else {
             Label icon = new Label("🍽");

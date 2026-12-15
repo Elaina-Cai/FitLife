@@ -14,7 +14,7 @@
    ========================================================= */
 
 .sidebar {
-    -fx-background-color: linear-gradient(to bottom, #256B42 0%, #1C5232 100%);
+    -fx-background-color: linear-gradient(to bottom, #24573C 0%, #1B4732 100%);
     -fx-padding: 26 16 20 16;
 }
 
@@ -51,9 +51,13 @@
 }
 
 .nav-button.active {
-    -fx-background-color: rgba(255, 255, 255, 0.20);
+    -fx-background-color: #3FA76B;
     -fx-text-fill: #FFFFFF;
     -fx-font-weight: bold;
+}
+
+.nav-button.active:hover {
+    -fx-background-color: #47B075;
 }
 
 .nav-button:focused {
@@ -246,13 +250,13 @@
 }
 
 .stat-icon-wrap {
-    -fx-min-width: 36;
-    -fx-min-height: 36;
-    -fx-max-width: 36;
-    -fx-max-height: 36;
-    -fx-background-radius: 10px;
+    -fx-min-width: 42;
+    -fx-min-height: 42;
+    -fx-max-width: 42;
+    -fx-max-height: 42;
+    -fx-background-radius: 50%;
     -fx-alignment: CENTER;
-    -fx-font-size: 17px;
+    -fx-font-size: 20px;
 }
 
 .stat-icon-orange { -fx-background-color: #FDEEDD; }
@@ -272,12 +276,12 @@
     -fx-font-weight: bold;
 }
 
-.stat-value-orange { -fx-text-fill: #F2994A; }
-.stat-value-blue   { -fx-text-fill: #5B9BD5; }
-.stat-value-green  { -fx-text-fill: #35A56B; }
-.stat-value-yellow { -fx-text-fill: #E6B93D; }
-.stat-value-dark   { -fx-text-fill: #243528; }
-.stat-value-purple { -fx-text-fill: #8E84D8; }
+.stat-value-orange { -fx-text-fill: #1F2A22; }
+.stat-value-blue   { -fx-text-fill: #1F2A22; }
+.stat-value-green  { -fx-text-fill: #1F2A22; }
+.stat-value-yellow { -fx-text-fill: #1F2A22; }
+.stat-value-dark   { -fx-text-fill: #1F2A22; }
+.stat-value-purple { -fx-text-fill: #1F2A22; }
 
 .stat-unit {
     -fx-font-size: 12px;
@@ -370,16 +374,28 @@
     );
 }
 
+/* 整幅照片 + 左侧白色渐变，让文字叠在照片上 */
+.banner-overlay {
+    -fx-background-color: linear-gradient(to right,
+            rgba(255, 255, 255, 0.98) 0%,
+            rgba(255, 255, 255, 0.94) 34%,
+            rgba(255, 255, 255, 0.62) 52%,
+            rgba(255, 255, 255, 0.00) 76%);
+    -fx-background-radius: 16px;
+}
+
 .banner-title {
-    -fx-font-size: 30px;
+    -fx-font-family: "华文行楷";
+    -fx-font-size: 36px;
     -fx-font-weight: bold;
-    -fx-text-fill: #1E4630;
+    -fx-text-fill: #22302A;
 }
 
 .banner-title-em {
-    -fx-font-size: 30px;
+    -fx-font-family: "华文行楷";
+    -fx-font-size: 36px;
     -fx-font-weight: bold;
-    -fx-text-fill: #35A56B;
+    -fx-text-fill: #22302A;
 }
 
 .banner-subtitle {
@@ -488,6 +504,13 @@
     -fx-max-height: 88;
 }
 
+.donut-pane-xs {
+    -fx-min-width: 48;
+    -fx-min-height: 48;
+    -fx-max-width: 48;
+    -fx-max-height: 48;
+}
+
 .chart {
     -fx-background-color: transparent;
     -fx-padding: 0;
@@ -532,6 +555,15 @@
     -fx-alignment: CENTER;
 }
 
+.donut-center-xs {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 100;
+    -fx-min-width: 22;
+    -fx-min-height: 22;
+    -fx-max-width: 22;
+    -fx-max-height: 22;
+}
+
 .donut-value {
     -fx-font-size: 20px;
     -fx-font-weight: bold;
@@ -564,8 +596,8 @@
 }
 
 .chart-bar {
-    -fx-background-radius: 6 6 0 0;
-    -fx-background-color: linear-gradient(to top, #8FD0AA 0%, #4CB27E 100%);
+    -fx-background-radius: 10 10 0 0;
+    -fx-background-color: linear-gradient(to top, #A9DCBF 0%, #6CC594 55%, #46B98C 100%);
 }
 
 .chart-bar:hover {
@@ -598,16 +630,16 @@
     -fx-padding: 3;
 }
 
-/* 进度趋势第二系列：体脂率（紫色虚线） */
+/* 进度趋势第二系列：体脂率（浅绿虚线） */
 .default-color1.chart-series-line {
-    -fx-stroke: #B9A8E8;
+    -fx-stroke: #9AD6B5;
     -fx-stroke-width: 2px;
     -fx-stroke-dash-array: 6 6;
 }
 
 .default-color1.chart-line-symbol {
     -fx-background-color: #FFFFFF;
-    -fx-border-color: #B9A8E8;
+    -fx-border-color: #9AD6B5;
     -fx-border-width: 2;
     -fx-background-radius: 50%;
     -fx-padding: 3;
@@ -620,6 +652,16 @@
 .chart-horizontal-grid-lines {
     -fx-stroke: #EAF2EC;
     -fx-stroke-dash-array: 4 6;
+}
+
+/* 折线图上的数值气泡（如 52.5 kg） */
+.chart-annotation {
+    -fx-background-color: #9AA9A0;
+    -fx-background-radius: 6px;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-padding: 4 9 4 9;
 }
 
 
@@ -668,6 +710,31 @@
     -fx-border-color: transparent;
 }
 
+/* 页签（运动管理：训练记录 / 运动推荐） */
+.tab-chip {
+    -fx-background-color: transparent;
+    -fx-text-fill: #243528;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-padding: 8 18 8 18;
+    -fx-background-radius: 10px;
+    -fx-border-color: transparent;
+    -fx-cursor: hand;
+}
+
+.tab-chip:hover {
+    -fx-background-color: #EAF4EE;
+}
+
+.tab-chip.active {
+    -fx-background-color: #E3F4EA;
+    -fx-text-fill: #2E9E63;
+}
+
+.tab-chip:focused {
+    -fx-border-color: transparent;
+}
+
 
 /* =========================================================
    食物卡片
@@ -676,8 +743,8 @@
 .food-card {
     -fx-background-color: #FFFFFF;
     -fx-background-radius: 14px;
-    -fx-padding: 14;
-    -fx-spacing: 10;
+    -fx-padding: 12 12 14 12;
+    -fx-spacing: 6;
     -fx-alignment: CENTER;
     -fx-effect: dropshadow(
             gaussian,

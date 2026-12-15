@@ -20,6 +20,7 @@ import javafx.scene.control.DatePicker;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -70,8 +71,7 @@ public class ExerciseController {
     }
 
     private void updateDateButton() {
-        dateButton.setText("📅  "
-                + selectedDate.format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))
+        dateButton.setText(selectedDate.format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))
                 + "  ▾");
     }
 
@@ -124,9 +124,9 @@ public class ExerciseController {
 
         // 无记录时展示示例数据
         if (records == null || records.isEmpty()) {
-            recordList.getChildren().add(buildRow("跑步", "45 分钟 · 350 千卡", "今天", "🏃", "record-thumb-blue"));
-            recordList.getChildren().add(buildRow("力量训练", "60 分钟 · 420 千卡", "昨天", "🏋️", "record-thumb-orange"));
-            recordList.getChildren().add(buildRow("瑜伽", "30 分钟 · 120 千卡", "4月24日", "🧘", "record-thumb-purple"));
+            recordList.getChildren().add(buildRow("跑步", "45 分钟 · 350 千卡", "今天", "exercise-run.png"));
+            recordList.getChildren().add(buildRow("力量训练", "60 分钟 · 420 千卡", "昨天", "exercise-strength.png"));
+            recordList.getChildren().add(buildRow("瑜伽", "30 分钟 · 120 千卡", "4月24日", "exercise-yoga.png"));
             return;
         }
 
@@ -136,9 +136,9 @@ public class ExerciseController {
             String name = record.getExerciseName() == null ? "运动" : record.getExerciseName();
             String desc = record.getDuration() + " 分钟 · "
                     + Math.round(record.getDuration() * 7.78) + " 千卡";
-            String[] thumb = thumbFor(name, record.getExerciseType());
             recordList.getChildren().add(buildRow(name, desc,
-                    dateLabel(record.getExerciseDate()), thumb[0], thumb[1]));
+                    dateLabel(record.getExerciseDate()),
+                    thumbFor(name, record.getExerciseType())));
         }
     }
 
@@ -188,18 +188,18 @@ public class ExerciseController {
         weeklyBar.getData().setAll(series);
     }
 
-    private String[] thumbFor(String name, String type) {
+    private String thumbFor(String name, String type) {
         String text = (name == null ? "" : name) + (type == null ? "" : type);
         if (text.contains("跑") || text.contains("有氧") || text.contains("骑行") || text.contains("游泳")) {
-            return new String[]{"🏃", "record-thumb-blue"};
+            return "exercise-run.png";
         }
         if (text.contains("力量") || text.contains("深蹲") || text.contains("俯卧撑") || text.contains("举")) {
-            return new String[]{"🏋️", "record-thumb-orange"};
+            return "exercise-strength.png";
         }
         if (text.contains("瑜伽") || text.contains("拉伸")) {
-            return new String[]{"🧘", "record-thumb-purple"};
+            return "exercise-yoga.png";
         }
-        return new String[]{"🔥", "record-thumb-green"};
+        return null;
     }
 
     private String dateLabel(LocalDate date) {
@@ -216,15 +216,23 @@ public class ExerciseController {
         return date.getMonthValue() + "月" + date.getDayOfMonth() + "日";
     }
 
-    private HBox buildRow(String name, String desc, String time, String emoji, String thumbStyle) {
+    private HBox buildRow(String name, String desc, String time, String imageFile) {
         HBox row = new HBox();
         row.getStyleClass().add("record-item");
         row.setAlignment(Pos.CENTER_LEFT);
         row.setSpacing(12);
 
-        Label icon = new Label(emoji);
-        icon.getStyleClass().addAll("record-thumb", thumbStyle);
-        row.getChildren().add(icon);
+        if (imageFile != null) {
+            ImageView imageView = new ImageView();
+            imageView.setFitWidth(54);
+            imageView.setFitHeight(54);
+            UiUtil.setRounded(imageView, imageFile, 12);
+            row.getChildren().add(imageView);
+        } else {
+            Label icon = new Label("🔥");
+            icon.getStyleClass().addAll("record-thumb", "record-thumb-green");
+            row.getChildren().add(icon);
+        }
 
         VBox texts = new VBox(4);
         texts.setAlignment(Pos.CENTER_LEFT);

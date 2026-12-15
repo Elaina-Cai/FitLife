@@ -8,12 +8,15 @@ import com.fitlife.service.ExerciseService;
 import com.fitlife.service.FitnessGoalService;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.chart.BarChart;
 import javafx.scene.chart.PieChart;
 import javafx.scene.chart.XYChart;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.image.ImageView;
+import javafx.scene.layout.StackPane;
+import javafx.scene.shape.Rectangle;
 
 import java.math.BigDecimal;
 import java.time.DayOfWeek;
@@ -36,6 +39,9 @@ public class HomeController {
 
     @FXML
     private ImageView bannerImage;
+
+    @FXML
+    private StackPane bannerClip;
 
     @FXML
     private Label topName;
@@ -92,7 +98,16 @@ public class HomeController {
     @FXML
     private void initialize() {
         UiUtil.setCircle(topAvatar, "avatar-elaina.png");
-        UiUtil.setRounded(bannerImage, "banner-hero.png", 24);
+
+        // Banner：整幅照片铺满右侧，裁切出横幅比例（只保留人物上半身区域）
+        bannerImage.setImage(UiUtil.loadImage("banner-hero.png"));
+        bannerImage.setViewport(new Rectangle2D(0, 110, 2016, 700));
+        Rectangle bannerClipRect = new Rectangle();
+        bannerClipRect.setArcWidth(32);
+        bannerClipRect.setArcHeight(32);
+        bannerClipRect.widthProperty().bind(bannerClip.widthProperty());
+        bannerClipRect.heightProperty().bind(bannerClip.heightProperty());
+        bannerClip.setClip(bannerClipRect);
 
         topName.setText(UiSession.getNickname());
         bannerDate.setText(LocalDate.now().format(

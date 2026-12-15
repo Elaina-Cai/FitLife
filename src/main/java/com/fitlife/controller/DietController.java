@@ -81,13 +81,16 @@ public class DietController {
     @FXML
     private void initialize() {
         completionPie.getStyleClass().add("progress-donut");
+        // 小进度环固定尺寸，避免 PieChart 默认最小尺寸把卡片撑破
+        completionPie.setMinSize(0, 0);
+        completionPie.setPrefSize(48, 48);
+        completionPie.setMaxSize(48, 48);
         updateDateButton();
         refresh();
     }
 
     private void updateDateButton() {
-        dateButton.setText("📅  "
-                + selectedDate.format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))
+        dateButton.setText(selectedDate.format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))
                 + "  ▾");
     }
 
@@ -225,7 +228,10 @@ public class DietController {
         Label timeLabel = new Label(time);
         timeLabel.getStyleClass().add("record-time");
 
-        row.getChildren().addAll(texts, timeLabel);
+        Label moreLabel = new Label("⋯");
+        moreLabel.setStyle("-fx-text-fill: #C3CEC6; -fx-font-size: 14px; -fx-padding: 0 2 0 10;");
+
+        row.getChildren().addAll(texts, timeLabel, moreLabel);
         return row;
     }
 

@@ -117,7 +117,7 @@
                         <Label text="体重（kg）" styleClass="legend-name"/>
                     </HBox>
                     <HBox spacing="6" alignment="CENTER">
-                        <HBox styleClass="legend-dot, legend-dot-purple"/>
+                        <HBox styleClass="legend-dot, legend-dot-green"/>
                         <Label text="体脂率（%）" styleClass="legend-name"/>
                     </HBox>
                 </HBox>
@@ -128,7 +128,7 @@
                        verticalGridLinesVisible="false"
                        createSymbols="true"
                        VBox.vgrow="ALWAYS"
-                       minHeight="230" prefHeight="260">
+                       minHeight="210" prefHeight="240" maxHeight="270">
                 <xAxis>
                     <CategoryAxis side="BOTTOM" tickMarkVisible="false"/>
                 </xAxis>

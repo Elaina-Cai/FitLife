@@ -21,7 +21,7 @@
         <HBox styleClass="page-header" alignment="CENTER_LEFT" spacing="14">
             <Label text="运动管理" styleClass="page-title"/>
             <Region HBox.hgrow="ALWAYS"/>
-            <Button fx:id="dateButton" text="📅  2025-04-26  ▾" styleClass="date-pill"
+            <Button fx:id="dateButton" text="2025-04-26  ▾" styleClass="date-pill"
                     onAction="#chooseDate"/>
             <Button text="＋ 记录运动" styleClass="btn-primary" onAction="#addExercise"/>
         </HBox>
@@ -76,9 +76,9 @@
         <HBox spacing="14" VBox.vgrow="ALWAYS">
 
             <VBox styleClass="card" spacing="10" HBox.hgrow="ALWAYS" prefWidth="0">
-                <HBox spacing="22" alignment="CENTER_LEFT">
-                    <Label text="训练记录" styleClass="card-title"/>
-                    <Label text="运动推荐" styleClass="card-link"/>
+                <HBox spacing="6" alignment="CENTER_LEFT">
+                    <Button text="训练记录" styleClass="tab-chip, active" focusTraversable="false"/>
+                    <Button text="运动推荐" styleClass="tab-chip" focusTraversable="false"/>
                 </HBox>
 
                 <VBox fx:id="recordList" spacing="4" VBox.vgrow="ALWAYS"/>
@@ -93,7 +93,7 @@
                 </HBox>
 
                 <BarChart fx:id="weeklyBar" legendVisible="false"
-                          horizontalGridLinesVisible="false"
+                          horizontalGridLinesVisible="true"
                           verticalGridLinesVisible="false"
                           VBox.vgrow="ALWAYS"
                           minHeight="240" prefHeight="270">

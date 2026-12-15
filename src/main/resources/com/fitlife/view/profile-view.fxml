@@ -8,7 +8,9 @@
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.Circle?>
 
 <ScrollPane fitToWidth="true" fitToHeight="true" styleClass="page-scroll"
             xmlns="http://javafx.com/javafx"
@@ -30,7 +32,12 @@
                     <padding>
                         <Insets top="10" bottom="6"/>
                     </padding>
-                    <ImageView fx:id="profileAvatar" fitWidth="76" fitHeight="76"/>
+                    <StackPane>
+                        <ImageView fx:id="profileAvatar" fitWidth="84" fitHeight="84"/>
+                        <Circle radius="7" fill="#35A56B" stroke="#FFFFFF" strokeWidth="2.5"
+                                StackPane.alignment="BOTTOM_RIGHT"
+                                translateX="-4" translateY="-4"/>
+                    </StackPane>
                     <VBox spacing="4" HBox.hgrow="ALWAYS">
                         <Label fx:id="profileName" text="Elaina" styleClass="profile-name"/>
                         <Label fx:id="profileId" text="ID: FL20250426" styleClass="profile-id"/>

@@ -21,7 +21,7 @@
         <HBox styleClass="page-header" alignment="CENTER_LEFT" spacing="14">
             <Label text="饮食管理" styleClass="page-title"/>
             <Region HBox.hgrow="ALWAYS"/>
-            <Button fx:id="dateButton" text="📅  2025-04-26  ▾" styleClass="date-pill"
+            <Button fx:id="dateButton" text="2025-04-26  ▾" styleClass="date-pill"
                     onAction="#chooseDate"/>
             <Button text="＋ 记录饮食" styleClass="btn-primary" onAction="#addDiet"/>
         </HBox>
@@ -56,9 +56,13 @@
             </HBox>
 
             <HBox styleClass="stat-card" HBox.hgrow="ALWAYS" alignment="CENTER_LEFT" spacing="14">
-                <HBox styleClass="stat-icon-wrap, stat-icon-green" alignment="CENTER">
-                    <Label text="✅"/>
-                </HBox>
+                <StackPane styleClass="donut-pane-xs">
+                    <PieChart fx:id="completionPie" legendVisible="false"
+                              labelsVisible="false" startAngle="90" animated="false"
+                              minWidth="0" minHeight="0" prefWidth="48" prefHeight="48"
+                              maxWidth="48" maxHeight="48"/>
+                    <Region styleClass="donut-center-xs"/>
+                </StackPane>
                 <VBox spacing="2" alignment="CENTER_LEFT" HBox.hgrow="ALWAYS">
                     <Label text="完成度" styleClass="stat-label"/>
                     <HBox alignment="BOTTOM_LEFT" spacing="3">
@@ -66,11 +70,6 @@
                         <Label text="％" styleClass="stat-unit"/>
                     </HBox>
                 </VBox>
-                <StackPane styleClass="donut-pane-sm">
-                    <PieChart fx:id="completionPie" legendVisible="false"
-                              labelsVisible="false" startAngle="90"
-                              prefWidth="84" prefHeight="84"/>
-                </StackPane>
             </HBox>
         </HBox>
 
@@ -83,47 +82,48 @@
                 </HBox>
 
                 <VBox fx:id="recordList" spacing="4" VBox.vgrow="ALWAYS"/>
-
-                <HBox alignment="CENTER">
-                    <Button text="＋ 添加饮食" styleClass="btn-outline" onAction="#addDiet"/>
-                </HBox>
             </VBox>
 
-            <VBox styleClass="card" spacing="16" minWidth="300" maxWidth="330">
-                <HBox alignment="CENTER_LEFT">
-                    <Label text="营养详情" styleClass="card-title"/>
-                </HBox>
+            <VBox spacing="14" minWidth="300" maxWidth="330">
+                <VBox styleClass="card" spacing="16" VBox.vgrow="ALWAYS">
+                    <HBox alignment="CENTER_LEFT">
+                        <Label text="营养详情" styleClass="card-title"/>
+                    </HBox>
 
-                <StackPane styleClass="donut-pane">
-                    <PieChart fx:id="dietPie" legendVisible="false"
-                              labelsVisible="false" startAngle="90"
-                              prefWidth="170" prefHeight="170"/>
-                    <VBox styleClass="donut-center">
-                        <Label fx:id="nutritionCenterValue" text="1280" styleClass="donut-value"/>
-                        <Label text="千卡" styleClass="donut-label"/>
+                    <StackPane styleClass="donut-pane">
+                        <PieChart fx:id="dietPie" legendVisible="false"
+                                  labelsVisible="false" startAngle="90"
+                                  prefWidth="170" prefHeight="170"/>
+                        <VBox styleClass="donut-center">
+                            <Label fx:id="nutritionCenterValue" text="1280" styleClass="donut-value"/>
+                            <Label text="千卡" styleClass="donut-label"/>
+                        </VBox>
+                    </StackPane>
+
+                    <VBox spacing="14">
+                        <HBox spacing="10" alignment="CENTER_LEFT">
+                            <HBox styleClass="legend-dot, legend-dot-green"/>
+                            <Label text="碳水" styleClass="legend-name"/>
+                            <Region HBox.hgrow="ALWAYS"/>
+                            <Label fx:id="carbPct" text="52%" styleClass="legend-value"/>
+                        </HBox>
+                        <HBox spacing="10" alignment="CENTER_LEFT">
+                            <HBox styleClass="legend-dot, legend-dot-purple"/>
+                            <Label text="蛋白质" styleClass="legend-name"/>
+                            <Region HBox.hgrow="ALWAYS"/>
+                            <Label fx:id="proteinPct" text="28%" styleClass="legend-value"/>
+                        </HBox>
+                        <HBox spacing="10" alignment="CENTER_LEFT">
+                            <HBox styleClass="legend-dot, legend-dot-orange"/>
+                            <Label text="脂肪" styleClass="legend-name"/>
+                            <Region HBox.hgrow="ALWAYS"/>
+                            <Label fx:id="fatPct" text="20%" styleClass="legend-value"/>
+                        </HBox>
                     </VBox>
-                </StackPane>
-
-                <VBox spacing="14">
-                    <HBox spacing="10" alignment="CENTER_LEFT">
-                        <HBox styleClass="legend-dot, legend-dot-green"/>
-                        <Label text="碳水" styleClass="legend-name"/>
-                        <Region HBox.hgrow="ALWAYS"/>
-                        <Label fx:id="carbPct" text="52%" styleClass="legend-value"/>
-                    </HBox>
-                    <HBox spacing="10" alignment="CENTER_LEFT">
-                        <HBox styleClass="legend-dot, legend-dot-purple"/>
-                        <Label text="蛋白质" styleClass="legend-name"/>
-                        <Region HBox.hgrow="ALWAYS"/>
-                        <Label fx:id="proteinPct" text="28%" styleClass="legend-value"/>
-                    </HBox>
-                    <HBox spacing="10" alignment="CENTER_LEFT">
-                        <HBox styleClass="legend-dot, legend-dot-orange"/>
-                        <Label text="脂肪" styleClass="legend-name"/>
-                        <Region HBox.hgrow="ALWAYS"/>
-                        <Label fx:id="fatPct" text="20%" styleClass="legend-value"/>
-                    </HBox>
                 </VBox>
+
+                <Button text="＋ 添加饮食" styleClass="btn-outline" onAction="#addDiet"
+                        maxWidth="Infinity"/>
             </VBox>
         </HBox>
 
