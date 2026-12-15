@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<ScrollPane fitToWidth="true" fitToHeight="true" styleClass="page-scroll"
+            xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="com.fitlife.controller.AiController">
+
+    <VBox styleClass="page-content" spacing="16">
+
+        <!-- ========== 页头 ========== -->
+        <HBox styleClass="page-header" alignment="CENTER_LEFT" spacing="14">
+            <Label text="AI 分析建议" styleClass="page-title"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="configStatusLabel" text="未配置模型"/>
+            <Button text="模型设置" styleClass="btn-outline" onAction="#openSettings"/>
+        </HBox>
+
+        <!-- ========== 数据快照 + AI 建议 ========== -->
+        <HBox spacing="14" VBox.vgrow="ALWAYS">
+
+            <!-- 数据快照 -->
+            <VBox styleClass="card" spacing="10" minWidth="320" maxWidth="380">
+                <HBox alignment="CENTER_LEFT">
+                    <Label text="我的数据快照" styleClass="card-title"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label text="发送给模型的内容" styleClass="card-subtitle"/>
+                </HBox>
+                <TextArea fx:id="snapshotArea" editable="false" wrapText="true"
+                          styleClass="ai-area" focusTraversable="false"
+                          VBox.vgrow="ALWAYS" minHeight="420" prefHeight="460"/>
+            </VBox>
+
+            <!-- AI 建议 -->
+            <VBox styleClass="card" spacing="10" HBox.hgrow="ALWAYS" prefWidth="0">
+                <HBox alignment="CENTER_LEFT" spacing="8">
+                    <Label text="AI 建议" styleClass="card-title"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Button fx:id="typeAll" text="综合评估" styleClass="tab-chip, active"
+                            focusTraversable="false" onAction="#selectAll"/>
+                    <Button fx:id="typeDiet" text="饮食优化" styleClass="tab-chip"
+                            focusTraversable="false" onAction="#selectDiet"/>
+                    <Button fx:id="typeExercise" text="运动计划" styleClass="tab-chip"
+                            focusTraversable="false" onAction="#selectExercise"/>
+                </HBox>
+
+                <TextArea fx:id="resultArea" editable="false" wrapText="true"
+                          styleClass="ai-area" focusTraversable="false"
+                          VBox.vgrow="ALWAYS" minHeight="420" prefHeight="460"/>
+
+                <HBox alignment="CENTER_LEFT" spacing="10">
+                    <Label fx:id="analysisStatus" text="选择分析类型后点击「开始分析」"
+                           styleClass="card-subtitle"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Button fx:id="copyButton" text="复制结果" styleClass="btn-outline"
+                            focusTraversable="false" onAction="#copyResult"/>
+                    <Button fx:id="analyzeButton" text="开始分析" styleClass="btn-primary"
+                            focusTraversable="false" onAction="#analyze"/>
+                </HBox>
+            </VBox>
+        </HBox>
+
+    </VBox>
+</ScrollPane>

@@ -34,6 +34,9 @@ public class MainController {
     private Button navStats;
 
     @FXML
+    private Button navAi;
+
+    @FXML
     private Button navFood;
 
     @FXML
@@ -89,6 +92,10 @@ public class MainController {
         showStats();
     }
 
+    public void navigateToAi() {
+        showAi();
+    }
+
     public void navigateToProfile() {
         showProfile();
     }
@@ -98,7 +105,7 @@ public class MainController {
         instance = this;
         navButtons = Arrays.asList(
                 navHome, navDiet, navExercise, navGoal,
-                navStats, navFood, navProfile
+                navStats, navAi, navFood, navProfile
         );
         showHome();
     }
@@ -126,6 +133,11 @@ public class MainController {
     @FXML
     private void showStats() {
         switchPage("/com/fitlife/view/stats-view.fxml", navStats);
+    }
+
+    @FXML
+    private void showAi() {
+        switchPage("/com/fitlife/view/ai-view.fxml", navAi);
     }
 
     @FXML

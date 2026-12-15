@@ -96,7 +96,8 @@ public final class AccountDialogs {
                 + "（ID: " + UiSession.getDisplayId() + "）");
         accountLabel.getStyleClass().add("legend-name");
 
-        Label hintLabel = new Label("如需修改昵称、身高、体重等资料，请前往「个人中心 - 编辑资料」");
+        Label hintLabel = new Label("如需修改昵称、身高、体重等资料，请前往「个人中心 - 编辑资料」；\n"
+                + "AI 分析建议使用的模型接口可在「AI 模型设置」中配置（支持云端 API 与本地模型端口）");
         hintLabel.getStyleClass().add("card-subtitle");
         hintLabel.setWrapText(true);
 
@@ -104,19 +105,22 @@ public final class AccountDialogs {
         box.setPadding(new javafx.geometry.Insets(14));
         dialog.getDialogPane().setContent(box);
 
+        ButtonType aiType = new ButtonType("AI 模型设置", ButtonBar.ButtonData.LEFT);
         ButtonType passwordType = new ButtonType("修改密码", ButtonBar.ButtonData.LEFT);
         ButtonType aboutType = new ButtonType("关于 FitLife", ButtonBar.ButtonData.LEFT);
         ButtonType logoutType = new ButtonType("退出登录", ButtonBar.ButtonData.LEFT);
         ButtonType closeType = new ButtonType("关闭", ButtonBar.ButtonData.CANCEL_CLOSE);
         dialog.getDialogPane().getButtonTypes().addAll(
-                passwordType, aboutType, logoutType, closeType);
+                aiType, passwordType, aboutType, logoutType, closeType);
 
         Optional<ButtonType> result = dialog.showAndWait();
         if (!result.isPresent()) {
             return;
         }
         ButtonType button = result.get();
-        if (button == passwordType) {
+        if (button == aiType) {
+            AiConfigDialog.showConfigDialog();
+        } else if (button == passwordType) {
             showChangePasswordDialog();
         } else if (button == aboutType) {
             showAboutDialog();

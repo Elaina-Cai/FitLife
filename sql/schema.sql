@@ -147,3 +147,17 @@ CREATE TABLE IF NOT EXISTS body_metric (
     CONSTRAINT uq_metric_user_date
     UNIQUE (user_id, record_date)
     ) ENGINE=InnoDB;
+
+-- AI 模型配置表（每个用户一份，支持 OpenAI 兼容接口与本地部署模型端口）
+CREATE TABLE IF NOT EXISTS ai_config (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    user_id BIGINT NOT NULL UNIQUE,
+    base_url VARCHAR(255) NOT NULL,
+    api_key VARCHAR(255) DEFAULT NULL,
+    model VARCHAR(100) DEFAULT NULL,
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_ai_config_user
+    FOREIGN KEY (user_id) REFERENCES user(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB;

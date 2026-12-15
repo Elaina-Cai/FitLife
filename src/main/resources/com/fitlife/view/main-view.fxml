@@ -47,6 +47,9 @@
                 <Button fx:id="navStats" text="📊  数据统计"
                         styleClass="nav-button"
                         onAction="#showStats"/>
+                <Button fx:id="navAi" text="🤖  AI 分析建议"
+                        styleClass="nav-button"
+                        onAction="#showAi"/>
                 <Button fx:id="navFood" text="🥗  食物管理"
                         styleClass="nav-button"
                         onAction="#showFood"/>
