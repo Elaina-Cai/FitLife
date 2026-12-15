@@ -22,6 +22,7 @@ import javafx.scene.control.DatePicker;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
+import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
@@ -230,11 +231,13 @@ public class DietController {
         row.setAlignment(Pos.CENTER_LEFT);
         row.setSpacing(12);
 
-        if (imageFile != null) {
+        // 支持内置食物图片与自定义食物图片，加载失败时显示占位图标
+        Image foodImage = UiUtil.loadFoodImage(imageFile);
+        if (foodImage != null) {
             ImageView imageView = new ImageView();
             imageView.setFitWidth(52);
             imageView.setFitHeight(52);
-            UiUtil.setRounded(imageView, imageFile, 12);
+            UiUtil.setRounded(imageView, foodImage, 12);
             row.getChildren().add(imageView);
         } else {
             Label icon = new Label("🍽");
@@ -335,7 +338,8 @@ public class DietController {
     private void addDiet() {
         List<Food> foods;
         try {
-            foods = foodDAO.findAll();
+            // 按账号隔离：只列出系统内置食物与当前用户自己添加的自定义食物
+            foods = foodDAO.findVisible(UiSession.getUserId());
         } catch (Exception e) {
             e.printStackTrace();
             showAlert("读取食物列表失败，请检查数据库连接！");
@@ -358,7 +362,11 @@ public class DietController {
         foodBox.setConverter(new StringConverter<Food>() {
             @Override
             public String toString(Food food) {
-                return food == null ? "" : food.getFoodName();
+                if (food == null) {
+                    return "";
+                }
+                return food.getUserId() == null
+                        ? food.getFoodName() : food.getFoodName() + "（自定义）";
             }
 
             @Override

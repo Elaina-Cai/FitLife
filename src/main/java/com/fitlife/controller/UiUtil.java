@@ -1,6 +1,7 @@
 package com.fitlife.controller;
 
 import com.fitlife.service.AvatarService;
+import com.fitlife.service.FoodImageService;
 import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
 import javafx.collections.ObservableList;
@@ -77,7 +78,12 @@ public final class UiUtil {
     }
 
     public static void setRounded(ImageView imageView, String fileName, double radius) {
-        imageView.setImage(loadImage(fileName));
+        setRounded(imageView, loadImage(fileName), radius);
+    }
+
+    public static void setRounded(ImageView imageView, Image image, double radius) {
+        imageView.setSmooth(true);
+        imageView.setImage(image);
         Rectangle clip = new Rectangle();
         clip.setArcWidth(radius * 2);
         clip.setArcHeight(radius * 2);
@@ -88,6 +94,32 @@ public final class UiUtil {
                 () -> imageView.getLayoutBounds().getHeight(),
                 imageView.layoutBoundsProperty()));
         imageView.setClip(clip);
+    }
+
+    /**
+     * 加载食物图片：image_name 为 "custom:文件名" 时从本机食物图片目录读取，
+     * 否则按内置资源加载；文件缺失或加载失败返回 null（调用方显示占位图标）。
+     */
+    public static Image loadFoodImage(String imageName) {
+        if (imageName == null || imageName.trim().isEmpty()) {
+            return null;
+        }
+        if (FoodImageService.isCustom(imageName)) {
+            Path file = FoodImageService.resolveCustomFile(imageName);
+            if (file != null && Files.isRegularFile(file)) {
+                try {
+                    Image image = new Image(file.toUri().toString());
+                    if (!image.isError()) {
+                        return image;
+                    }
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            }
+            return null;
+        }
+        Image image = loadImage(imageName.trim());
+        return image == null || image.isError() ? null : image;
     }
 
     /**

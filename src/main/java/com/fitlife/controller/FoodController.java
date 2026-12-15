@@ -3,31 +3,46 @@ package com.fitlife.controller;
 import com.fitlife.dao.FoodDAO;
 import com.fitlife.entity.Food;
 import com.fitlife.service.DietService;
+import com.fitlife.service.FoodImageService;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.TextField;
+import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.RowConstraints;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.stage.FileChooser;
 
+import java.io.File;
 import java.math.BigDecimal;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
 /**
- * 食物管理页控制器：从数据库读取食物并生成卡片，支持搜索与添加食物。
+ * 食物管理页控制器：只展示系统内置食物与当前账号自己添加的自定义食物，
+ * 支持搜索、添加食物（可选配图）、为自定义食物更换图片或删除。
  */
 public class FoodController {
 
@@ -42,8 +57,12 @@ public class FoodController {
 
     private final FoodDAO foodDAO = new FoodDAO();
     private final DietService dietService = new DietService();
+    private final FoodImageService foodImageService = new FoodImageService();
 
     private List<Food> allFoods = new ArrayList<>();
+
+    // 记住上次选择食物图片的目录
+    private static File lastFoodImageDir;
 
     @FXML
     private void initialize() {
@@ -60,7 +79,8 @@ public class FoodController {
 
     private void loadFoods() {
         try {
-            allFoods = foodDAO.findAll();
+            // 按账号隔离：只读取系统内置食物 + 当前用户自己添加的自定义食物
+            allFoods = foodDAO.findVisible(UiSession.getUserId());
             // 按设计稿顺序排列，其余食物排在后面
             allFoods.sort((a, b) -> {
                 int ia = PREFERRED_ORDER.indexOf(a.getFoodName());
@@ -128,21 +148,48 @@ public class FoodController {
         card.setMinHeight(186);
         card.setPrefHeight(186);
 
-        // 图片与计量单位均来自 food 表，没有配图时显示占位图标
+        // 图片来自 food.image_name（内置资源或自定义图片），没有配图或文件缺失时显示占位图标
         String imageFile = food.getImageName();
-        if (imageFile != null && !imageFile.trim().isEmpty()) {
+        StackPane cover = new StackPane();
+        cover.setMinSize(152, 95);
+        cover.setPrefSize(152, 95);
+        cover.setMaxSize(152, 95);
+
+        Image foodImage = UiUtil.loadFoodImage(imageFile);
+        if (foodImage != null) {
             ImageView imageView = new ImageView();
             imageView.setFitWidth(152);
             imageView.setFitHeight(95);
-            UiUtil.setRounded(imageView, imageFile.trim(), 12);
-            // 正方形原图裁成 16:10 的横图，贴近参考图的卡片封面比例
-            imageView.setViewport(new Rectangle2D(0, 300, 1536, 960));
-            card.getChildren().add(imageView);
+            UiUtil.setRounded(imageView, foodImage, 12);
+            if (!FoodImageService.isCustom(imageFile)) {
+                // 内置正方形原图裁成 16:10 的横图，贴近参考图的卡片封面比例
+                imageView.setViewport(new Rectangle2D(0, 300, 1536, 960));
+            }
+            cover.getChildren().add(imageView);
         } else {
             Label icon = new Label("🍽");
             icon.setStyle("-fx-font-size: 46px;");
-            card.getChildren().add(icon);
+            cover.getChildren().add(icon);
         }
+
+        // 自己添加的食物显示「自定义」角标，并支持右键更换图片或删除
+        if (food.getUserId() != null) {
+            Label badge = new Label("自定义");
+            badge.getStyleClass().add("food-badge");
+            StackPane.setAlignment(badge, Pos.TOP_RIGHT);
+            StackPane.setMargin(badge, new Insets(6, 6, 0, 0));
+            cover.getChildren().add(badge);
+
+            MenuItem changeImageItem = new MenuItem("更换图片");
+            changeImageItem.setOnAction(e -> changeFoodImage(food));
+            MenuItem deleteItem = new MenuItem("删除食物");
+            deleteItem.setOnAction(e -> deleteFood(food));
+            ContextMenu menu = new ContextMenu(changeImageItem, deleteItem);
+            card.setOnContextMenuRequested(e ->
+                    menu.show(card, e.getScreenX(), e.getScreenY()));
+        }
+
+        card.getChildren().add(cover);
 
         Label name = new Label(food.getFoodName());
         name.getStyleClass().add("food-name");
@@ -257,15 +304,181 @@ public class FoodController {
         return value.stripTrailingZeros().toPlainString();
     }
 
+    // 为自己添加的自定义食物更换图片：保存新图并清理旧的自定义图片文件
+    private void changeFoodImage(Food food) {
+        File file = chooseImageFile(foodGrid.getScene() == null ? null : foodGrid.getScene().getWindow());
+        if (file == null) {
+            return;
+        }
+        String newImage = null;
+        String oldImage = food.getImageName();
+        try {
+            newImage = foodImageService.saveCustomImage(UiSession.getUserId(), file);
+            food.setImageName(newImage);
+            if (!foodDAO.update(food)) {
+                food.setImageName(oldImage);
+                FoodImageService.deleteCustomImage(newImage);
+                showAlert("图片保存失败，请检查数据库连接！");
+                return;
+            }
+            FoodImageService.deleteCustomImage(oldImage);
+            loadFoods();
+        } catch (IllegalArgumentException e) {
+            showAlert(e.getMessage());
+        } catch (Exception e) {
+            food.setImageName(oldImage);
+            if (newImage != null) {
+                FoodImageService.deleteCustomImage(newImage);
+            }
+            showAlert("图片保存失败，请检查数据库连接！");
+            e.printStackTrace();
+        }
+    }
+
+    // 删除自己添加的自定义食物（已被饮食记录引用时给出提示）
+    private void deleteFood(Food food) {
+        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+        confirm.setTitle("删除食物");
+        confirm.setHeaderText(null);
+        confirm.setContentText("确定删除自定义食物「" + food.getFoodName() + "」吗？");
+        UiUtil.styleDialog(confirm);
+        ButtonType okType = new ButtonType("删除", ButtonBar.ButtonData.OK_DONE);
+        confirm.getButtonTypes().setAll(
+                okType, new ButtonType("取消", ButtonBar.ButtonData.CANCEL_CLOSE));
+        if (confirm.showAndWait().orElse(null) != okType) {
+            return;
+        }
+        try {
+            String oldImage = food.getImageName();
+            if (foodDAO.deleteById(food.getId())) {
+                FoodImageService.deleteCustomImage(oldImage);
+                loadFoods();
+            }
+        } catch (SQLException e) {
+            showAlert("该食物已被饮食记录引用，无法删除！");
+        } catch (Exception e) {
+            showAlert("删除失败，请检查数据库连接！");
+            e.printStackTrace();
+        }
+    }
+
+    // 打开文件选择框选择图片（记住上次目录）
+    private File chooseImageFile(javafx.stage.Window owner) {
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("选择食物图片");
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(
+                "图片文件（PNG/JPG/JPEG/GIF/BMP）", "*.png", "*.jpg", "*.jpeg", "*.gif", "*.bmp"));
+
+        Path startDir = lastFoodImageDir != null
+                ? lastFoodImageDir.toPath()
+                : Paths.get(System.getProperty("user.home"), "Pictures");
+        if (Files.isDirectory(startDir)) {
+            chooser.setInitialDirectory(startDir.toFile());
+        }
+
+        File file = chooser.showOpenDialog(owner);
+        if (file != null) {
+            lastFoodImageDir = file.getParentFile();
+        }
+        return file;
+    }
+
+    // 生成 16:10 裁剪后的图片预览（与保存时裁剪区域一致）
+    private ImageView buildPreview(Image image) {
+        ImageView preview = new ImageView(image);
+        preview.setFitWidth(120);
+        preview.setFitHeight(75);
+        double imageWidth = image.getWidth();
+        double imageHeight = image.getHeight();
+        double targetRatio = (double) FoodImageService.IMAGE_WIDTH / FoodImageService.IMAGE_HEIGHT;
+        double cropWidth;
+        double cropHeight;
+        if (imageWidth / imageHeight > targetRatio) {
+            cropHeight = imageHeight;
+            cropWidth = imageHeight * targetRatio;
+        } else {
+            cropWidth = imageWidth;
+            cropHeight = imageWidth / targetRatio;
+        }
+        preview.setViewport(new Rectangle2D(
+                (imageWidth - cropWidth) / 2,
+                (imageHeight - cropHeight) / 2,
+                cropWidth,
+                cropHeight));
+        UiUtil.setRounded(preview, image, 10);
+        return preview;
+    }
+
     @FXML
     private void addFood() {
         Dialog<ButtonType> dialog = new Dialog<>();
         dialog.setTitle("添加食物");
-        dialog.setHeaderText("填写食物营养信息（每 100g）");
+        dialog.setHeaderText("填写食物营养信息（每 100g），可为自己添加的食物配图");
         UiUtil.styleDialog(dialog);
+        dialog.getDialogPane().setPrefWidth(520);
 
         TextField nameField = new TextField();
         nameField.setPromptText("例如：鸡胸肉");
+
+        // 图片选择（选填）：保存时复制并裁剪到本机，属于当前账号的自定义食物图片
+        File[] selectedImage = new File[1];
+        StackPane previewBox = new StackPane();
+        previewBox.getStyleClass().add("food-image-preview");
+        previewBox.setMinSize(120, 75);
+        previewBox.setPrefSize(120, 75);
+        previewBox.setMaxSize(120, 75);
+        Label placeholder = new Label("🍽");
+        placeholder.setStyle("-fx-font-size: 30px;");
+        previewBox.getChildren().add(placeholder);
+
+        Label imageHint = new Label("未选择图片（使用默认图标）");
+        imageHint.getStyleClass().add("card-subtitle");
+        imageHint.setWrapText(true);
+        imageHint.setMaxWidth(190);
+
+        Button chooseImage = new Button("选择图片");
+        chooseImage.setId("foodImageChoose");
+        chooseImage.getStyleClass().add("btn-outline");
+        chooseImage.setFocusTraversable(false);
+        Button clearImage = new Button("清除");
+        clearImage.setId("foodImageClear");
+        clearImage.getStyleClass().add("btn-outline");
+        clearImage.setFocusTraversable(false);
+        clearImage.setDisable(true);
+
+        chooseImage.setOnAction(e -> {
+            File file = chooseImageFile(dialog.getDialogPane().getScene() == null
+                    ? null : dialog.getDialogPane().getScene().getWindow());
+            if (file == null) {
+                return;
+            }
+            try {
+                FoodImageService.validateImageFile(file);
+                Image image = new Image(file.toURI().toString());
+                if (image.isError() || image.getWidth() <= 0 || image.getHeight() <= 0) {
+                    throw new IllegalArgumentException("无法识别该图片文件，请更换一张 PNG/JPG 等常见格式图片！");
+                }
+                selectedImage[0] = file;
+                previewBox.getChildren().setAll(buildPreview(image));
+                imageHint.setText("已选择：" + file.getName());
+                clearImage.setDisable(false);
+            } catch (IllegalArgumentException ex) {
+                showAlert(ex.getMessage());
+            }
+        });
+
+        clearImage.setOnAction(e -> {
+            selectedImage[0] = null;
+            previewBox.getChildren().setAll(placeholder);
+            imageHint.setText("未选择图片（使用默认图标）");
+            clearImage.setDisable(true);
+        });
+
+        HBox imageButtons = new HBox(8, chooseImage, clearImage);
+        imageButtons.setAlignment(Pos.CENTER_LEFT);
+        VBox imageText = new VBox(6, imageHint, imageButtons);
+        HBox imageRow = new HBox(10, previewBox, imageText);
+        imageRow.setAlignment(Pos.CENTER_LEFT);
 
         ComboBox<String> categoryBox = new ComboBox<>(
                 FXCollections.observableArrayList("主食", "肉类", "蛋类", "蔬菜", "水果", "饮品", "其他"));
@@ -287,12 +500,13 @@ public class FoodController {
         grid.setHgap(12);
         grid.setVgap(10);
         grid.addRow(0, new Label("食物名称"), nameField);
-        grid.addRow(1, new Label("类别"), categoryBox);
-        grid.addRow(2, new Label("计量单位"), unitBox);
-        grid.addRow(3, new Label("热量（千卡）"), caloriesField);
-        grid.addRow(4, new Label("蛋白质（克）"), proteinField);
-        grid.addRow(5, new Label("碳水（克）"), carbField);
-        grid.addRow(6, new Label("脂肪（克）"), fatField);
+        grid.addRow(1, new Label("食物图片"), imageRow);
+        grid.addRow(2, new Label("类别"), categoryBox);
+        grid.addRow(3, new Label("计量单位"), unitBox);
+        grid.addRow(4, new Label("热量（千卡）"), caloriesField);
+        grid.addRow(5, new Label("蛋白质（克）"), proteinField);
+        grid.addRow(6, new Label("碳水（克）"), carbField);
+        grid.addRow(7, new Label("脂肪（克）"), fatField);
 
         dialog.getDialogPane().setContent(grid);
         ButtonType okType = new ButtonType("保存", ButtonBar.ButtonData.OK_DONE);
@@ -304,6 +518,7 @@ public class FoodController {
                 return;
             }
 
+            String savedImageName = null;
             try {
                 String name = nameField.getText() == null ? "" : nameField.getText().trim();
                 if (name.isEmpty()) {
@@ -311,8 +526,8 @@ public class FoodController {
                     return;
                 }
 
-                // 同名食物不允许重复添加
-                if (foodDAO.findByName(name) != null) {
+                // 同名校验只在当前账号可见范围内进行（内置 + 本人自定义），不同账号互不影响
+                if (foodDAO.findByName(name, UiSession.getUserId()) != null) {
                     showAlert("食物「" + name + "」已存在，请勿重复添加！");
                     return;
                 }
@@ -325,12 +540,29 @@ public class FoodController {
                 food.setProtein(new BigDecimal(proteinField.getText().trim()));
                 food.setCarbohydrate(new BigDecimal(carbField.getText().trim()));
                 food.setFat(new BigDecimal(fatField.getText().trim()));
+                // 归属当前账号：只有自己能看到自己添加的食物
+                food.setUserId(UiSession.getUserId());
 
-                foodDAO.insert(food);
+                if (selectedImage[0] != null) {
+                    savedImageName = foodImageService.saveCustomImage(UiSession.getUserId(), selectedImage[0]);
+                    food.setImageName(savedImageName);
+                }
+
+                try {
+                    foodDAO.insert(food);
+                } catch (Exception ex) {
+                    // 食物写入失败时清理刚保存的图片文件，避免残留
+                    FoodImageService.deleteCustomImage(savedImageName);
+                    throw ex;
+                }
                 loadFoods();
             } catch (NumberFormatException e) {
                 showAlert("营养数值请输入数字！");
+            } catch (IllegalArgumentException e) {
+                FoodImageService.deleteCustomImage(savedImageName);
+                showAlert(e.getMessage());
             } catch (Exception e) {
+                FoodImageService.deleteCustomImage(savedImageName);
                 showAlert("保存失败，请检查数据库连接！");
                 e.printStackTrace();
             }

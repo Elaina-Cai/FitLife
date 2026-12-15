@@ -15,6 +15,8 @@ public class Food {
     private BigDecimal fat;
     private String imageName;
     private String unit;
+    // 所属用户：null 表示系统内置食物（所有账号可见），非 null 表示该用户自定义的食物
+    private Long userId;
     private LocalDateTime createTime;
 
     public Food() {
@@ -90,6 +92,14 @@ public class Food {
 
     public void setUnit(String unit) {
         this.unit = unit;
+    }
+
+    public Long getUserId() {
+        return userId;
+    }
+
+    public void setUserId(Long userId) {
+        this.userId = userId;
     }
 
     public LocalDateTime getCreateTime() {

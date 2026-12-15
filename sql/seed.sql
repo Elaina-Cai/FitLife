@@ -74,45 +74,45 @@ UPDATE exercise_template SET goal_mode = '维持' WHERE name = '瑜伽拉伸';
 
 INSERT INTO food (food_name, category, calories, protein, carbohydrate, fat, image_name, unit)
 SELECT '鸡胸肉', '肉类', 165, 31.0, 0.0, 3.6, 'food-chicken.png', '100g' FROM DUAL
-WHERE NOT EXISTS (SELECT 1 FROM food WHERE food_name = '鸡胸肉');
+WHERE NOT EXISTS (SELECT 1 FROM food WHERE food_name = '鸡胸肉' AND user_id IS NULL);
 
 INSERT INTO food (food_name, category, calories, protein, carbohydrate, fat, image_name, unit)
 SELECT '鸡蛋', '蛋类', 144, 13.3, 2.8, 8.8, 'food-egg.png', '100g' FROM DUAL
-WHERE NOT EXISTS (SELECT 1 FROM food WHERE food_name = '鸡蛋');
+WHERE NOT EXISTS (SELECT 1 FROM food WHERE food_name = '鸡蛋' AND user_id IS NULL);
 
 INSERT INTO food (food_name, category, calories, protein, carbohydrate, fat, image_name, unit)
 SELECT '西兰花', '蔬菜', 34, 2.8, 6.6, 0.4, 'food-broccoli.png', '100g' FROM DUAL
-WHERE NOT EXISTS (SELECT 1 FROM food WHERE food_name = '西兰花');
+WHERE NOT EXISTS (SELECT 1 FROM food WHERE food_name = '西兰花' AND user_id IS NULL);
 
 INSERT INTO food (food_name, category, calories, protein, carbohydrate, fat, image_name, unit)
 SELECT '苹果', '水果', 52, 0.3, 13.8, 0.2, 'food-apple.png', '100g' FROM DUAL
-WHERE NOT EXISTS (SELECT 1 FROM food WHERE food_name = '苹果');
+WHERE NOT EXISTS (SELECT 1 FROM food WHERE food_name = '苹果' AND user_id IS NULL);
 
 INSERT INTO food (food_name, category, calories, protein, carbohydrate, fat, image_name, unit)
 SELECT '香蕉', '水果', 89, 1.1, 22.8, 0.3, 'food-banana.png', '100g' FROM DUAL
-WHERE NOT EXISTS (SELECT 1 FROM food WHERE food_name = '香蕉');
+WHERE NOT EXISTS (SELECT 1 FROM food WHERE food_name = '香蕉' AND user_id IS NULL);
 
 INSERT INTO food (food_name, category, calories, protein, carbohydrate, fat, image_name, unit)
 SELECT '燕麦片', '主食', 389, 16.9, 66.3, 6.9, 'food-oatmeal.png', '100g' FROM DUAL
-WHERE NOT EXISTS (SELECT 1 FROM food WHERE food_name = '燕麦片');
+WHERE NOT EXISTS (SELECT 1 FROM food WHERE food_name = '燕麦片' AND user_id IS NULL);
 
 INSERT INTO food (food_name, category, calories, protein, carbohydrate, fat, image_name, unit)
 SELECT '牛奶', '饮品', 54, 3.0, 3.4, 3.2, 'food-milk.png', '100ml' FROM DUAL
-WHERE NOT EXISTS (SELECT 1 FROM food WHERE food_name = '牛奶');
+WHERE NOT EXISTS (SELECT 1 FROM food WHERE food_name = '牛奶' AND user_id IS NULL);
 
 INSERT INTO food (food_name, category, calories, protein, carbohydrate, fat, image_name, unit)
 SELECT '三文鱼', '肉类', 208, 20.4, 0.0, 13.4, 'food-salmon.png', '100g' FROM DUAL
-WHERE NOT EXISTS (SELECT 1 FROM food WHERE food_name = '三文鱼');
+WHERE NOT EXISTS (SELECT 1 FROM food WHERE food_name = '三文鱼' AND user_id IS NULL);
 
 -- 兼容升级前已存在的食物行：补齐图片与计量单位
-UPDATE food SET image_name = 'food-chicken.png', unit = '100g' WHERE food_name = '鸡胸肉' AND image_name IS NULL;
-UPDATE food SET image_name = 'food-egg.png', unit = '100g' WHERE food_name = '鸡蛋' AND image_name IS NULL;
-UPDATE food SET image_name = 'food-broccoli.png', unit = '100g' WHERE food_name = '西兰花' AND image_name IS NULL;
-UPDATE food SET image_name = 'food-apple.png', unit = '100g' WHERE food_name = '苹果' AND image_name IS NULL;
-UPDATE food SET image_name = 'food-banana.png', unit = '100g' WHERE food_name = '香蕉' AND image_name IS NULL;
-UPDATE food SET image_name = 'food-oatmeal.png', unit = '100g' WHERE food_name = '燕麦片' AND image_name IS NULL;
-UPDATE food SET image_name = 'food-milk.png', unit = '100ml' WHERE food_name = '牛奶' AND image_name IS NULL;
-UPDATE food SET image_name = 'food-salmon.png', unit = '100g' WHERE food_name = '三文鱼' AND image_name IS NULL;
+UPDATE food SET image_name = 'food-chicken.png', unit = '100g' WHERE food_name = '鸡胸肉' AND user_id IS NULL AND image_name IS NULL;
+UPDATE food SET image_name = 'food-egg.png', unit = '100g' WHERE food_name = '鸡蛋' AND user_id IS NULL AND image_name IS NULL;
+UPDATE food SET image_name = 'food-broccoli.png', unit = '100g' WHERE food_name = '西兰花' AND user_id IS NULL AND image_name IS NULL;
+UPDATE food SET image_name = 'food-apple.png', unit = '100g' WHERE food_name = '苹果' AND user_id IS NULL AND image_name IS NULL;
+UPDATE food SET image_name = 'food-banana.png', unit = '100g' WHERE food_name = '香蕉' AND user_id IS NULL AND image_name IS NULL;
+UPDATE food SET image_name = 'food-oatmeal.png', unit = '100g' WHERE food_name = '燕麦片' AND user_id IS NULL AND image_name IS NULL;
+UPDATE food SET image_name = 'food-milk.png', unit = '100ml' WHERE food_name = '牛奶' AND user_id IS NULL AND image_name IS NULL;
+UPDATE food SET image_name = 'food-salmon.png', unit = '100g' WHERE food_name = '三文鱼' AND user_id IS NULL AND image_name IS NULL;
 
 -- =========================================================
 -- 4. 演示用户资料（testuser 账号）
@@ -174,7 +174,7 @@ CROSS JOIN (
     UNION ALL SELECT '苹果', '加餐', 100, '15:30:00'
     UNION ALL SELECT '三文鱼', '晚餐', 150, '18:40:00'
 ) d
-JOIN food f ON f.food_name = d.food_name
+JOIN food f ON f.food_name = d.food_name AND f.user_id IS NULL
 WHERE u.username = 'testuser';
 
 -- 5.3 前两天饮食记录（方便切换日期查看）
@@ -195,7 +195,7 @@ CROSS JOIN (
     UNION ALL SELECT '鸡胸肉', '午餐', 150, 2, '12:30:00'
     UNION ALL SELECT '苹果', '加餐', 100, 2, '16:00:00'
 ) d
-JOIN food f ON f.food_name = d.food_name
+JOIN food f ON f.food_name = d.food_name AND f.user_id IS NULL
 WHERE u.username = 'testuser';
 
 -- 5.4 运动记录：MET 与消耗按公式计算后作为快照写入

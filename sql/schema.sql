@@ -18,7 +18,8 @@ CREATE TABLE IF NOT EXISTS user (
     create_time DATETIME DEFAULT CURRENT_TIMESTAMP
     ) ENGINE=InnoDB;
 
--- 食物表
+-- 食物表：user_id 为 NULL 表示系统内置食物（所有账号可见），
+-- 非 NULL 表示该账号自己添加的食物（仅本人可见，实现按账号隔离）
 CREATE TABLE IF NOT EXISTS food (
                                     id BIGINT PRIMARY KEY AUTO_INCREMENT,
                                     food_name VARCHAR(100) NOT NULL,
@@ -29,7 +30,13 @@ CREATE TABLE IF NOT EXISTS food (
     fat DECIMAL(10,2) NOT NULL DEFAULT 0,
     image_name VARCHAR(100) DEFAULT NULL,
     unit VARCHAR(20) NOT NULL DEFAULT '100g',
-    create_time DATETIME DEFAULT CURRENT_TIMESTAMP
+    user_id BIGINT DEFAULT NULL,
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_food_user
+    FOREIGN KEY (user_id) REFERENCES user(id) ON DELETE CASCADE,
+
+    INDEX idx_food_user(user_id)
     ) ENGINE=InnoDB;
 
 -- 运动 MET 系数表（来源：Compendium of Physical Activities）

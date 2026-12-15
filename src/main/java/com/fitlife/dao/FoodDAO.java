@@ -13,7 +13,7 @@ import java.util.List;
 
 public class FoodDAO {
 
-    // 查询所有食物
+    // 查询所有食物（含所有用户的自定义食物，仅用于管理/测试，页面展示请用 findVisible）
     public List<Food> findAll() throws SQLException {
 
         List<Food> foodList = new ArrayList<>();
@@ -31,6 +31,29 @@ public class FoodDAO {
 
         return foodList;
 
+    }
+
+    // 查询某个用户可见的食物：系统内置（user_id 为 NULL）+ 该用户自己添加的自定义食物
+    public List<Food> findVisible(Long userId) throws SQLException {
+
+        List<Food> foodList = new ArrayList<>();
+
+        String sql = "SELECT * FROM food WHERE user_id IS NULL OR user_id = ? ORDER BY id";
+
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setLong(1, userId == null ? -1L : userId);
+
+            try (ResultSet rs = ps.executeQuery()) {
+
+                while (rs.next()) {
+                    foodList.add(mapRow(rs));
+                }
+            }
+        }
+
+        return foodList;
     }
 
     // 根据食物 ID 查询单个食物
@@ -54,7 +77,7 @@ public class FoodDAO {
         return null;
     }
 
-    // 根据食物名称查询单个食物（用于重名校验）
+    // 根据食物名称查询单个食物（全局范围，用于后台/测试）
     public Food findByName(String foodName) throws SQLException {
 
         String sql = "SELECT * FROM food WHERE food_name = ?";
@@ -75,12 +98,35 @@ public class FoodDAO {
         return null;
     }
 
-    // 新增食物
+    // 在某个用户可见范围内按名称查询（系统内置 + 本人自定义），用于重名校验，避免不同账号互相影响
+    public Food findByName(String foodName, Long userId) throws SQLException {
+
+        String sql = "SELECT * FROM food WHERE food_name = ? AND (user_id IS NULL OR user_id = ?) " +
+                "ORDER BY user_id IS NULL DESC, id LIMIT 1";
+
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setString(1, foodName);
+            ps.setLong(2, userId == null ? -1L : userId);
+
+            try (ResultSet rs = ps.executeQuery()) {
+
+                if (rs.next()) {
+                    return mapRow(rs);
+                }
+            }
+        }
+
+        return null;
+    }
+
+    // 新增食物（user_id 为空时作为系统内置食物）
     public boolean insert(Food food) throws SQLException {
 
         String sql = "INSERT INTO food " +
-                "(food_name, category, calories, protein, carbohydrate, fat, image_name, unit) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+                "(food_name, category, calories, protein, carbohydrate, fat, image_name, unit, user_id) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
         try (Connection conn = DBUtil.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -94,6 +140,11 @@ public class FoodDAO {
             ps.setString(7, food.getImageName());
             ps.setString(8, food.getUnit() == null || food.getUnit().trim().isEmpty()
                     ? "100g" : food.getUnit());
+            if (food.getUserId() == null) {
+                ps.setNull(9, java.sql.Types.BIGINT);
+            } else {
+                ps.setLong(9, food.getUserId());
+            }
 
             return ps.executeUpdate() > 0;
         }
@@ -153,6 +204,11 @@ public class FoodDAO {
         food.setFat(rs.getBigDecimal("fat"));
         food.setImageName(rs.getString("image_name"));
         food.setUnit(rs.getString("unit"));
+
+        long userId = rs.getLong("user_id");
+        if (!rs.wasNull()) {
+            food.setUserId(userId);
+        }
 
         return food;
     }
