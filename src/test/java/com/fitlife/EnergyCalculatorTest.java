@@ -1,7 +1,7 @@
 package com.fitlife;
 
 import com.fitlife.service.EnergyCalculator;
-import com.fitlife.service.ExerciseMetService;
+import com.fitlife.server.service.ExerciseMetService;
 
 import java.math.BigDecimal;
 

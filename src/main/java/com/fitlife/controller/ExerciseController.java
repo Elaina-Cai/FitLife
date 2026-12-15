@@ -134,7 +134,7 @@ public class ExerciseController {
             goal = goalService.getGoal(UiSession.getUserId());
         } catch (Exception e) {
             e.printStackTrace();
-            Label error = new Label("读取运动推荐失败，请检查数据库连接！");
+            Label error = new Label("读取运动推荐失败，请检查服务器连接！");
             error.getStyleClass().add("card-subtitle");
             recommendList.getChildren().add(error);
             return;
@@ -493,7 +493,7 @@ public class ExerciseController {
             } catch (IllegalArgumentException e) {
                 showAlert(e.getMessage());
             } catch (Exception e) {
-                showAlert("保存失败，请检查数据库连接！");
+                showAlert("保存失败，请检查服务器连接！");
                 e.printStackTrace();
             }
         });
@@ -519,7 +519,7 @@ public class ExerciseController {
             exerciseService.delete(recordId, UiSession.getUserId());
             refresh();
         } catch (Exception e) {
-            showAlert("删除失败，请检查数据库连接！");
+            showAlert("删除失败，请检查服务器连接！");
             e.printStackTrace();
         }
     }
@@ -621,7 +621,7 @@ public class ExerciseController {
             } catch (IllegalArgumentException e) {
                 showAlert(e.getMessage());
             } catch (Exception e) {
-                showAlert("保存失败，请检查数据库连接！");
+                showAlert("保存失败，请检查服务器连接！");
                 e.printStackTrace();
             }
         });

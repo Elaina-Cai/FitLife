@@ -2,7 +2,7 @@
 package com.fitlife;
 
 import com.fitlife.entity.User;
-import com.fitlife.service.UserService;
+import com.fitlife.server.service.UserService;
 
 public class UserServiceTest {
 

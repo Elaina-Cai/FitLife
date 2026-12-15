@@ -123,7 +123,7 @@ public class ProfileController {
         } catch (IllegalArgumentException e) {
             showAlert(e.getMessage());
         } catch (Exception e) {
-            showAlert("头像保存失败，请检查数据库连接！");
+            showAlert("头像保存失败，请检查服务器连接！");
             e.printStackTrace();
         }
     }
@@ -139,7 +139,7 @@ public class ProfileController {
             }
             refresh();
         } catch (Exception e) {
-            showAlert("恢复默认头像失败，请检查数据库连接！");
+            showAlert("恢复默认头像失败，请检查服务器连接！");
             e.printStackTrace();
         }
     }
@@ -271,7 +271,7 @@ public class ProfileController {
             } catch (IllegalArgumentException e) {
                 showAlert(e.getMessage());
             } catch (Exception e) {
-                showAlert("保存失败，请检查数据库连接！");
+                showAlert("保存失败，请检查服务器连接！");
                 e.printStackTrace();
             }
         });
@@ -313,7 +313,7 @@ public class ProfileController {
         } catch (IllegalArgumentException e) {
             showAlert(e.getMessage());
         } catch (Exception e) {
-            showAlert("导出失败，请检查文件是否可写或数据库连接是否正常！");
+            showAlert("导出失败，请检查文件是否可写或服务器连接是否正常！");
             e.printStackTrace();
         }
     }
@@ -359,7 +359,7 @@ public class ProfileController {
         } catch (IllegalArgumentException e) {
             showAlert(e.getMessage());
         } catch (Exception e) {
-            showAlert("导入失败，请检查备份文件内容或数据库连接！");
+            showAlert("导入失败，请检查备份文件内容或服务器连接！");
             e.printStackTrace();
         }
     }

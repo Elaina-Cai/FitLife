@@ -108,6 +108,15 @@
                 <Label fx:id="switchLink" text="立即注册" styleClass="login-link"
                        onMouseClicked="#toggleMode"/>
             </HBox>
+
+            <HBox alignment="CENTER" maxWidth="Infinity">
+                <padding>
+                    <Insets top="12"/>
+                </padding>
+                <Label fx:id="serverLabel" text="服务器：http://localhost:8080（点击修改）"
+                       styleClass="login-hint" onMouseClicked="#openServerSettings"
+                       style="-fx-underline: true; -fx-cursor: hand;"/>
+            </HBox>
         </VBox>
     </HBox>
 </StackPane>

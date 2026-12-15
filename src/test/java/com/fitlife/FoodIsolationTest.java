@@ -2,7 +2,7 @@ package com.fitlife;
 
 import com.fitlife.dao.FoodDAO;
 import com.fitlife.entity.Food;
-import com.fitlife.service.FoodImageService;
+import com.fitlife.server.service.FoodImageService;
 
 import javax.imageio.ImageIO;
 import java.awt.Color;

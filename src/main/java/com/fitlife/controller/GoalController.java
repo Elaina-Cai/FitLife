@@ -406,7 +406,7 @@ public class GoalController {
                 targetWeightField.setText(strip(
                         BigDecimal.valueOf(targetWeight).setScale(1, java.math.RoundingMode.HALF_UP)));
             } catch (Exception ex) {
-                showAlert("计算失败，请检查数据库连接！");
+                showAlert("计算失败，请检查服务器连接！");
                 ex.printStackTrace();
             }
         });
@@ -464,7 +464,7 @@ public class GoalController {
             } catch (IllegalArgumentException e) {
                 showAlert(e.getMessage());
             } catch (Exception e) {
-                showAlert("保存失败，请检查数据库连接！");
+                showAlert("保存失败，请检查服务器连接！");
                 e.printStackTrace();
             }
         });

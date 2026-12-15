@@ -175,7 +175,7 @@ public final class AiConfigDialog {
                 showAlert(ex.getMessage());
                 event.consume();
             } catch (Exception ex) {
-                showAlert("保存失败，请检查数据库连接！");
+                showAlert("保存失败，请检查服务器连接！");
                 ex.printStackTrace();
                 event.consume();
             }
@@ -187,7 +187,7 @@ public final class AiConfigDialog {
             try {
                 configService.clearConfig(UiSession.getUserId());
             } catch (Exception ex) {
-                showAlert("清除失败，请检查数据库连接！");
+                showAlert("清除失败，请检查服务器连接！");
                 ex.printStackTrace();
             }
         });

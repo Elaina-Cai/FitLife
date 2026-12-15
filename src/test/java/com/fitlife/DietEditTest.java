@@ -3,7 +3,7 @@ package com.fitlife;
 import com.fitlife.dao.FoodDAO;
 import com.fitlife.entity.DietRecord;
 import com.fitlife.entity.Food;
-import com.fitlife.service.DietService;
+import com.fitlife.server.service.DietService;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;

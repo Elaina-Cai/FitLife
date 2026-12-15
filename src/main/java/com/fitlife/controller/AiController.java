@@ -106,7 +106,7 @@ public class AiController {
         try {
             snapshotArea.setText(analysisService.buildDataSummary(userId));
         } catch (Exception e) {
-            snapshotArea.setText("读取数据失败，请检查数据库连接！");
+            snapshotArea.setText("读取数据失败，请检查服务器连接！");
             e.printStackTrace();
         }
 
@@ -144,7 +144,7 @@ public class AiController {
             historyList = historyService.getRecent(userId, 30);
         } catch (Exception e) {
             e.printStackTrace();
-            showAlert("读取历史记录失败，请检查数据库连接！");
+            showAlert("读取历史记录失败，请检查服务器连接！");
             return;
         }
         if (historyList.isEmpty()) {
@@ -221,7 +221,7 @@ public class AiController {
                 showAlert("已删除该条历史记录。");
             } catch (Exception e) {
                 e.printStackTrace();
-                showAlert("删除失败，请检查数据库连接！");
+                showAlert("删除失败，请检查服务器连接！");
             }
         }
     }

@@ -5,7 +5,7 @@ import com.fitlife.dao.DietDAO;
 import com.fitlife.entity.DailyNutritionSummary;
 import com.fitlife.entity.DietRecord;
 import com.fitlife.entity.Food;
-import com.fitlife.service.DietService;
+import com.fitlife.server.service.DietService;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;

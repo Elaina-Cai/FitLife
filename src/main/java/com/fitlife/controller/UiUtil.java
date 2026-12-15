@@ -75,6 +75,8 @@ public final class UiUtil {
      */
     public static Image loadAvatar(String avatar) {
         if (avatar != null && avatar.trim().startsWith(AvatarService.CUSTOM_PREFIX)) {
+            // 自定义头像保存在服务端，本机缓存缺失时先下载
+            AvatarService.ensureCached(avatar);
             Path file = AvatarService.resolveCustomFile(avatar);
             if (file != null && Files.isRegularFile(file)) {
                 try {
@@ -124,6 +126,8 @@ public final class UiUtil {
             return null;
         }
         if (FoodImageService.isCustom(imageName)) {
+            // 自定义食物图片保存在服务端，本机缓存缺失时先下载
+            FoodImageService.ensureCached(imageName);
             Path file = FoodImageService.resolveCustomFile(imageName);
             if (file != null && Files.isRegularFile(file)) {
                 try {

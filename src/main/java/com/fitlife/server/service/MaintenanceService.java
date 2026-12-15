@@ -1,4 +1,4 @@
-package com.fitlife.service;
+package com.fitlife.server.service;
 
 import com.fitlife.util.DBUtil;
 

@@ -413,7 +413,7 @@ public class HomeController {
             }
         } catch (Exception e) {
             e.printStackTrace();
-            lines.add("• 读取数据失败，请检查数据库连接");
+            lines.add("• 读取数据失败，请检查服务器连接");
         }
 
         Alert alert = new Alert(Alert.AlertType.INFORMATION);

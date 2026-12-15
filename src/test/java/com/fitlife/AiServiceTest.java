@@ -1,7 +1,7 @@
 package com.fitlife;
 
-import com.fitlife.service.AiConfigService;
-import com.fitlife.service.AiService;
+import com.fitlife.server.service.AiConfigService;
+import com.fitlife.server.service.AiService;
 import com.fitlife.util.JsonUtil;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;

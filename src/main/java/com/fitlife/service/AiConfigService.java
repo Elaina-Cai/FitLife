@@ -1,100 +1,41 @@
 package com.fitlife.service;
 
-import com.fitlife.dao.AiConfigDAO;
 import com.fitlife.entity.AiConfig;
-import com.fitlife.util.CryptoUtil;
+import com.fitlife.remote.ApiClient;
+import com.fitlife.util.ApiJson;
 
 import java.sql.SQLException;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
- * AI 模型配置服务：校验、规范化接口地址并保存到 ai_config 表。
- * API Key 使用 AES-GCM 加密后存储，读取时自动解密并兼容升级旧版明文数据。
+ * AI 模型配置服务（客户端）：配置的校验、加密存储与读取解密都在服务端完成，
+ * 客户端通过 HTTP 读写当前账号的配置。
  */
 public class AiConfigService {
 
-    private AiConfigDAO aiConfigDAO = new AiConfigDAO();
-
-    // 查询用户的 AI 配置，没有配置返回 null；API Key 返回解密后的明文
+    // 查询用户的 AI 配置，没有配置返回 null
     public AiConfig getConfig(Long userId) throws SQLException {
-
-        if (userId == null || userId <= 0) {
-            throw new IllegalArgumentException("用户 ID 不合法！");
-        }
-
-        AiConfig config = aiConfigDAO.findByUserId(userId);
-        if (config == null) {
-            return null;
-        }
-
-        String storedKey = config.getApiKey();
-        if (storedKey == null || storedKey.trim().isEmpty()) {
-            return config;
-        }
-
-        if (CryptoUtil.isEncrypted(storedKey)) {
-            config.setApiKey(CryptoUtil.decrypt(storedKey));
-        } else {
-            // 旧版明文 Key：读取时自动升级为密文存储，返回给调用方的仍是明文
-            try {
-                aiConfigDAO.updateApiKey(userId, CryptoUtil.encrypt(storedKey));
-            } catch (SQLException e) {
-                // 升级失败不影响本次读取
-                e.printStackTrace();
-            }
-        }
-        return config;
+        return ApiJson.aiConfigFromMap(ApiJson.asMap(ApiClient.get("/api/ai/config").get("config")));
     }
 
     // 保存 AI 配置（每个用户一条，重复保存会覆盖）
-    public boolean saveConfig(
-            Long userId,
-            String baseUrl,
-            String apiKey,
-            String model
-    ) throws SQLException {
-
-        if (userId == null || userId <= 0) {
-            throw new IllegalArgumentException("用户 ID 不合法！");
-        }
-
-        String normalizedUrl = normalizeBaseUrl(baseUrl);
-        if (normalizedUrl.length() > 255) {
-            throw new IllegalArgumentException("接口地址不能超过 255 个字符！");
-        }
-
-        String normalizedKey = apiKey == null ? "" : apiKey.trim();
-        if (normalizedKey.length() > 255) {
-            throw new IllegalArgumentException("API Key 不能超过 255 个字符！");
-        }
-
-        String normalizedModel = model == null ? "" : model.trim();
-        if (normalizedModel.length() > 100) {
-            throw new IllegalArgumentException("模型名称不能超过 100 个字符！");
-        }
-
-        AiConfig config = new AiConfig();
-        config.setUserId(userId);
-        config.setBaseUrl(normalizedUrl);
-        // API Key 加密后入库，避免数据库中被直接看到明文
-        config.setApiKey(normalizedKey.isEmpty() ? null : CryptoUtil.encrypt(normalizedKey));
-        config.setModel(normalizedModel.isEmpty() ? null : normalizedModel);
-
-        return aiConfigDAO.upsert(config);
+    public boolean saveConfig(Long userId, String baseUrl, String apiKey, String model) throws SQLException {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("baseUrl", baseUrl);
+        body.put("apiKey", apiKey);
+        body.put("model", model);
+        return Boolean.TRUE.equals(ApiClient.post("/api/ai/config", body).get("success"));
     }
 
     // 清除用户的 AI 配置
     public boolean clearConfig(Long userId) throws SQLException {
-
-        if (userId == null || userId <= 0) {
-            throw new IllegalArgumentException("用户 ID 不合法！");
-        }
-
-        return aiConfigDAO.deleteByUserId(userId);
+        return Boolean.TRUE.equals(ApiClient.delete("/api/ai/config").get("success"));
     }
 
     /**
      * 规范化接口地址：去掉首尾空格与末尾的 /，去掉误填的 /chat/completions、/models 后缀，
-     * 并校验必须以 http:// 或 https:// 开头。
+     * 并校验必须以 http:// 或 https:// 开头（与服务端规则一致，便于界面即时提示）。
      */
     public static String normalizeBaseUrl(String baseUrl) {
 

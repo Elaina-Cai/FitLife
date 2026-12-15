@@ -2,9 +2,9 @@ package com.fitlife;
 
 import com.fitlife.entity.AiConfig;
 import com.fitlife.entity.AiHistory;
-import com.fitlife.service.AiAnalysisService;
-import com.fitlife.service.AiConfigService;
-import com.fitlife.service.AiHistoryService;
+import com.fitlife.server.service.AiAnalysisService;
+import com.fitlife.server.service.AiConfigService;
+import com.fitlife.server.service.AiHistoryService;
 import com.sun.net.httpserver.HttpServer;
 
 import java.io.IOException;

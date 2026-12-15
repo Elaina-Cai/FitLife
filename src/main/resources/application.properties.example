@@ -1,3 +1,10 @@
+# ===== 服务端数据库配置（FitLifeServer 使用）=====
 db.url=jdbc:mysql://localhost:3306/fitlife_db?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai
 db.username=root
 db.password=请替换为自己的数据库密码
+
+# 服务端监听端口（可选，默认 8080）
+server.port=8080
+
+# ===== 客户端默认连接的服务端地址（可选，默认 http://localhost:8080）=====
+server.url=http://localhost:8080

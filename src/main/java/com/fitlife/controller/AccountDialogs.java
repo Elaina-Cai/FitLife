@@ -69,7 +69,7 @@ public final class AccountDialogs {
             } catch (IllegalArgumentException e) {
                 showAlert(e.getMessage());
             } catch (Exception e) {
-                showAlert("修改失败，请检查数据库连接！");
+                showAlert("修改失败，请检查服务器连接！");
                 e.printStackTrace();
             }
         });
@@ -138,6 +138,8 @@ public final class AccountDialogs {
         UiUtil.styleDialog(confirm);
         Optional<ButtonType> result = confirm.showAndWait();
         if (result.isPresent() && result.get() == ButtonType.OK) {
+            // 通知服务端注销 token 并清除本地登录态
+            new UserService().logout();
             UiSession.setCurrentUser(null);
             FitLifeApplication.showLogin();
         }

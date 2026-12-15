@@ -3,9 +3,9 @@ package com.fitlife;
 
 import com.fitlife.entity.FitnessGoal;
 import com.fitlife.entity.User;
-import com.fitlife.service.ExerciseService;
-import com.fitlife.service.FitnessGoalService;
-import com.fitlife.service.UserService;
+import com.fitlife.server.service.ExerciseService;
+import com.fitlife.server.service.FitnessGoalService;
+import com.fitlife.server.service.UserService;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;

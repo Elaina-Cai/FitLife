@@ -1,6 +1,6 @@
 package com.fitlife.controller;
 
-import com.fitlife.dao.FoodDAO;
+import com.fitlife.service.FoodService;
 import com.fitlife.entity.DailyNutritionSummary;
 import com.fitlife.entity.DietRecord;
 import com.fitlife.entity.FitnessGoal;
@@ -84,7 +84,7 @@ public class DietController {
     private final DietService dietService = new DietService();
     private final FitnessGoalService goalService = new FitnessGoalService();
     private final ExerciseService exerciseService = new ExerciseService();
-    private final FoodDAO foodDAO = new FoodDAO();
+    private final FoodService foodService = new FoodService();
 
     private LocalDate selectedDate = LocalDate.now();
 
@@ -253,7 +253,7 @@ public class DietController {
         for (DietRecord record : group) {
             Food food = null;
             try {
-                food = foodDAO.findById(record.getFoodId());
+                food = foodService.findById(record.getFoodId());
             } catch (Exception e) {
                 e.printStackTrace();
             }
@@ -346,10 +346,10 @@ public class DietController {
     private void editRecord(DietRecord record, Food currentFood) {
         List<Food> foods;
         try {
-            foods = foodDAO.findVisible(UiSession.getUserId());
+            foods = foodService.findVisible(UiSession.getUserId());
         } catch (Exception e) {
             e.printStackTrace();
-            showAlert("读取食物列表失败，请检查数据库连接！");
+            showAlert("读取食物列表失败，请检查服务器连接！");
             return;
         }
         if (currentFood != null && foods.stream().noneMatch(f -> f.getId().equals(currentFood.getId()))) {
@@ -460,7 +460,7 @@ public class DietController {
             } catch (IllegalArgumentException e) {
                 showAlert(e.getMessage());
             } catch (Exception e) {
-                showAlert("保存失败，请检查数据库连接！");
+                showAlert("保存失败，请检查服务器连接！");
                 e.printStackTrace();
             }
         });
@@ -486,7 +486,7 @@ public class DietController {
             dietService.delete(recordId, UiSession.getUserId());
             refresh();
         } catch (Exception e) {
-            showAlert("删除失败，请检查数据库连接！");
+            showAlert("删除失败，请检查服务器连接！");
             e.printStackTrace();
         }
     }
@@ -536,10 +536,10 @@ public class DietController {
         List<Food> foods;
         try {
             // 按账号隔离：只列出系统内置食物与当前用户自己添加的自定义食物
-            foods = foodDAO.findVisible(UiSession.getUserId());
+            foods = foodService.findVisible(UiSession.getUserId());
         } catch (Exception e) {
             e.printStackTrace();
-            showAlert("读取食物列表失败，请检查数据库连接！");
+            showAlert("读取食物列表失败，请检查服务器连接！");
             return;
         }
 
@@ -654,7 +654,7 @@ public class DietController {
             } catch (IllegalArgumentException e) {
                 showAlert(e.getMessage());
             } catch (Exception e) {
-                showAlert("添加失败，请检查数据库连接！");
+                showAlert("添加失败，请检查服务器连接！");
                 e.printStackTrace();
             }
         });

@@ -1,6 +1,6 @@
 package com.fitlife.controller;
 
-import com.fitlife.dao.FoodDAO;
+import com.fitlife.service.FoodService;
 import com.fitlife.entity.Food;
 import com.fitlife.service.DietService;
 import com.fitlife.service.FoodImageService;
@@ -63,7 +63,7 @@ public class FoodController {
     @FXML
     private GridPane foodGrid;
 
-    private final FoodDAO foodDAO = new FoodDAO();
+    private final FoodService foodService = new FoodService();
     private final DietService dietService = new DietService();
     private final FoodImageService foodImageService = new FoodImageService();
 
@@ -100,7 +100,7 @@ public class FoodController {
     private void loadFoods() {
         try {
             // 按账号隔离：只读取系统内置食物 + 当前用户自己添加的自定义食物
-            allFoods = foodDAO.findVisible(UiSession.getUserId());
+            allFoods = foodService.findVisible(UiSession.getUserId());
             // 按设计稿顺序排列，其余食物排在后面
             allFoods.sort((a, b) -> {
                 int ia = PREFERRED_ORDER.indexOf(a.getFoodName());
@@ -358,7 +358,7 @@ public class FoodController {
         } catch (IllegalArgumentException e) {
             showAlert(e.getMessage());
         } catch (Exception e) {
-            showAlert("添加失败，请检查数据库连接！");
+            showAlert("添加失败，请检查服务器连接！");
             e.printStackTrace();
         }
     }
@@ -436,7 +436,7 @@ public class FoodController {
                     return;
                 }
                 // 同名校验排除自己，只在当前账号可见范围内判断
-                Food existing = foodDAO.findByName(name, UiSession.getUserId());
+                Food existing = foodService.findByName(name, UiSession.getUserId());
                 if (existing != null && !existing.getId().equals(food.getId())) {
                     showAlert("食物「" + name + "」已存在，请勿重复添加！");
                     return;
@@ -460,8 +460,8 @@ public class FoodController {
                 updated.setImageName(food.getImageName());
                 updated.setUserId(food.getUserId());
 
-                if (!foodDAO.update(updated)) {
-                    showAlert("保存失败，请检查数据库连接！");
+                if (!foodService.update(updated)) {
+                    showAlert("保存失败，请检查服务器连接！");
                     return;
                 }
                 loadFoods();
@@ -470,7 +470,7 @@ public class FoodController {
             } catch (IllegalArgumentException e) {
                 showAlert(e.getMessage());
             } catch (Exception e) {
-                showAlert("保存失败，请检查数据库连接！");
+                showAlert("保存失败，请检查服务器连接！");
                 e.printStackTrace();
             }
         });
@@ -520,10 +520,10 @@ public class FoodController {
         try {
             newImage = foodImageService.saveCustomImage(UiSession.getUserId(), file);
             food.setImageName(newImage);
-            if (!foodDAO.update(food)) {
+            if (!foodService.update(food)) {
                 food.setImageName(oldImage);
                 FoodImageService.deleteCustomImage(newImage);
-                showAlert("图片保存失败，请检查数据库连接！");
+                showAlert("图片保存失败，请检查服务器连接！");
                 return;
             }
             FoodImageService.deleteCustomImage(oldImage);
@@ -535,7 +535,7 @@ public class FoodController {
             if (newImage != null) {
                 FoodImageService.deleteCustomImage(newImage);
             }
-            showAlert("图片保存失败，请检查数据库连接！");
+            showAlert("图片保存失败，请检查服务器连接！");
             e.printStackTrace();
         }
     }
@@ -544,7 +544,7 @@ public class FoodController {
     private void deleteFood(Food food) {
         int refCount = 0;
         try {
-            refCount = foodDAO.countDietReferences(food.getId());
+            refCount = foodService.countDietReferences(food.getId());
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -570,7 +570,7 @@ public class FoodController {
         }
         try {
             String oldImage = food.getImageName();
-            if (foodDAO.deleteWithDietRecords(food.getId())) {
+            if (foodService.deleteWithDietRecords(food.getId())) {
                 FoodImageService.deleteCustomImage(oldImage);
                 loadFoods();
                 showAlert(refCount > 0
@@ -580,7 +580,7 @@ public class FoodController {
         } catch (SQLException e) {
             showAlert("删除失败：该食物仍被饮食记录引用！");
         } catch (Exception e) {
-            showAlert("删除失败，请检查数据库连接！");
+            showAlert("删除失败，请检查服务器连接！");
             e.printStackTrace();
         }
     }
@@ -771,7 +771,7 @@ public class FoodController {
                 }
 
                 // 同名校验只在当前账号可见范围内进行（内置 + 本人自定义），不同账号互不影响
-                if (foodDAO.findByName(name, UiSession.getUserId()) != null) {
+                if (foodService.findByName(name, UiSession.getUserId()) != null) {
                     showAlert("食物「" + name + "」已存在，请勿重复添加！");
                     return;
                 }
@@ -798,7 +798,7 @@ public class FoodController {
                 }
 
                 try {
-                    foodDAO.insert(food);
+                    foodService.insert(food);
                 } catch (Exception ex) {
                     // 食物写入失败时清理刚保存的图片文件，避免残留
                     FoodImageService.deleteCustomImage(savedImageName);
@@ -812,7 +812,7 @@ public class FoodController {
                 showAlert(e.getMessage());
             } catch (Exception e) {
                 FoodImageService.deleteCustomImage(savedImageName);
-                showAlert("保存失败，请检查数据库连接！");
+                showAlert("保存失败，请检查服务器连接！");
                 e.printStackTrace();
             }
         });

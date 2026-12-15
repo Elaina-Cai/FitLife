@@ -1,7 +1,7 @@
 package com.fitlife;
 
 import com.fitlife.entity.BodyMetric;
-import com.fitlife.service.BodyMetricService;
+import com.fitlife.server.service.BodyMetricService;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;

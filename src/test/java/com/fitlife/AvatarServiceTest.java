@@ -2,7 +2,7 @@ package com.fitlife;
 
 import com.fitlife.dao.UserDAO;
 import com.fitlife.entity.User;
-import com.fitlife.service.AvatarService;
+import com.fitlife.server.service.AvatarService;
 
 import javax.imageio.ImageIO;
 import java.awt.Color;

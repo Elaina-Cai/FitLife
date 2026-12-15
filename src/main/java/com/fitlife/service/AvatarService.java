@@ -1,28 +1,26 @@
 package com.fitlife.service;
 
-import com.fitlife.dao.UserDAO;
-import com.fitlife.entity.User;
+import com.fitlife.remote.ApiClient;
+import com.fitlife.util.ApiJson;
 
 import javax.imageio.ImageIO;
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.sql.SQLException;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 
 /**
- * 自定义头像服务：把用户选择的本地图片居中裁剪为正方形并缩放到 256x256 PNG，
- * 保存到本机用户目录（~/.fitlife/avatars），user.avatar 中记录 "custom:文件名"。
- * 头像文件放在磁盘而不是数据库，避免大字段拖慢用户查询；不同用户、不同次上传文件名唯一。
+ * 自定义头像服务（客户端）：选择本地图片后校验并上传到服务端，由服务端裁剪保存，
+ * 再下载到本机缓存目录（~/.fitlife/avatars）用于界面展示；user.avatar 记录 "custom:文件名"。
  */
 public class AvatarService {
 
@@ -33,14 +31,12 @@ public class AvatarService {
     private static final Set<String> ALLOWED_EXTENSIONS =
             new HashSet<>(Arrays.asList("png", "jpg", "jpeg", "gif", "bmp"));
 
-    private final UserDAO userDAO = new UserDAO();
-
-    // 自定义头像的存放目录
+    // 自定义头像的本机缓存目录
     public static Path avatarDir() {
         return Paths.get(System.getProperty("user.home"), ".fitlife", "avatars");
     }
 
-    // 根据 user.avatar 的值解析出自定义头像文件路径，非自定义头像返回 null
+    // 根据 user.avatar 的值解析出自定义头像缓存文件路径，非自定义头像返回 null
     public static Path resolveCustomFile(String avatar) {
         if (avatar == null || !avatar.trim().startsWith(CUSTOM_PREFIX)) {
             return null;
@@ -53,8 +49,8 @@ public class AvatarService {
     }
 
     /**
-     * 保存用户自定义头像：校验图片格式与大小，居中裁剪为正方形并缩放后保存为 PNG，
-     * 更新 user.avatar 并清理该用户之前上传的旧头像文件，返回新的 avatar 值。
+     * 保存用户自定义头像：本地校验格式与大小后上传到服务端保存并更新 user.avatar，
+     * 同时下载到本机缓存，返回新的 avatar 值。
      */
     public String saveCustomAvatar(Long userId, File source) throws IOException, SQLException {
 
@@ -83,81 +79,62 @@ public class AvatarService {
             throw new IllegalArgumentException("无法识别该图片文件，请更换一张 PNG/JPG 等常见格式图片！");
         }
 
-        BufferedImage avatarImage = cropAndScale(sourceImage, AVATAR_SIZE);
-
-        Path dir = avatarDir();
-        Files.createDirectories(dir);
-        String fileName = "u" + userId + "_"
-                + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmssSSS")) + ".png";
-        Path target = dir.resolve(fileName);
-        if (!ImageIO.write(avatarImage, "png", target.toFile())) {
-            throw new IOException("头像写入失败！");
-        }
-
-        User user = userDAO.findById(userId);
-        String oldAvatar = user == null ? null : user.getAvatar();
-
-        if (!userDAO.updateAvatar(userId, CUSTOM_PREFIX + fileName)) {
-            Files.deleteIfExists(target);
+        Map<String, Object> result = ApiClient.uploadImage(
+                "/api/avatar?name=" + URLEncoder.encode(source.getName(), StandardCharsets.UTF_8), source);
+        String avatar = ApiJson.str(result.get("avatar"));
+        if (avatar == null || !avatar.startsWith(CUSTOM_PREFIX)) {
             throw new SQLException("头像保存失败！");
         }
-
-        // 保存成功后清理旧的自定义头像文件
-        deleteOldCustomFile(oldAvatar);
-        return CUSTOM_PREFIX + fileName;
+        // 下载到本机缓存，供界面直接读取；下载失败不影响头像已保存的结果
+        ensureCached(avatar);
+        return avatar;
     }
 
-    // 恢复默认头像：清空 user.avatar 并删除之前上传的自定义头像文件
+    // 恢复默认头像：服务端清空 user.avatar 并删除之前上传的自定义头像文件
     public boolean resetAvatar(Long userId) throws SQLException {
-
         if (userId == null || userId <= 0) {
             throw new IllegalArgumentException("用户 ID 不合法！");
         }
-
-        User user = userDAO.findById(userId);
-        if (user == null) {
-            throw new IllegalArgumentException("用户不存在！");
+        boolean success = Boolean.TRUE.equals(ApiClient.delete("/api/avatar").get("success"));
+        if (success) {
+            clearLocalCache(userId);
         }
-
-        boolean updated = userDAO.updateAvatar(userId, null);
-        if (updated) {
-            deleteOldCustomFile(user.getAvatar());
-        }
-        return updated;
+        return success;
     }
 
-    // 居中裁剪为正方形并缩放到指定边长
-    private BufferedImage cropAndScale(BufferedImage source, int size) {
-
-        int width = source.getWidth();
-        int height = source.getHeight();
-        int side = Math.min(width, height);
-        int startX = (width - side) / 2;
-        int startY = (height - side) / 2;
-
-        BufferedImage target = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g = target.createGraphics();
+    // 确保自定义头像已下载到本机缓存（缺失时尝试从服务端下载，失败静默忽略）
+    public static void ensureCached(String avatar) {
+        Path file = resolveCustomFile(avatar);
+        if (file == null || Files.isRegularFile(file)) {
+            return;
+        }
+        String fileName = file.getFileName().toString();
         try {
-            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-            g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g.drawImage(source, 0, 0, size, size,
-                    startX, startY, startX + side, startY + side, null);
-        } finally {
-            g.dispose();
+            byte[] bytes = ApiClient.getBytes("/api/avatar/" + URLEncoder.encode(fileName, StandardCharsets.UTF_8));
+            Files.createDirectories(avatarDir());
+            Files.write(file, bytes);
+        } catch (Exception ignored) {
+            // 下载失败时界面回退到默认头像
         }
-        return target;
     }
 
-    // 删除旧的自定义头像文件（失败不影响主流程）
-    private void deleteOldCustomFile(String oldAvatar) {
-        Path oldFile = resolveCustomFile(oldAvatar);
-        if (oldFile != null) {
-            try {
-                Files.deleteIfExists(oldFile);
-            } catch (IOException ignored) {
-                // 旧文件清理失败不影响新头像使用
-            }
+    // 清理本机缓存中该用户的头像文件
+    private void clearLocalCache(Long userId) {
+        Path dir = avatarDir();
+        if (!Files.isDirectory(dir)) {
+            return;
+        }
+        try (java.util.stream.Stream<Path> stream = Files.list(dir)) {
+            stream.filter(path -> path.getFileName().toString().startsWith("u" + userId + "_"))
+                    .forEach(path -> {
+                        try {
+                            Files.deleteIfExists(path);
+                        } catch (IOException ignored) {
+                            // 单个缓存文件清理失败不影响主流程
+                        }
+                    });
+        } catch (IOException ignored) {
+            // 目录读取失败时忽略
         }
     }
 
