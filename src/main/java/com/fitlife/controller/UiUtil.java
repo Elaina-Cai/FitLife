@@ -1,5 +1,6 @@
 package com.fitlife.controller;
 
+import com.fitlife.service.AvatarService;
 import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
 import javafx.collections.ObservableList;
@@ -11,10 +12,16 @@ import javafx.scene.image.ImageView;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+
 /**
  * 界面通用小工具：图片加载、圆角裁切与圆形裁切。
  */
 public final class UiUtil {
+
+    // 未设置头像或自定义头像文件丢失时使用的默认头像
+    private static final String DEFAULT_AVATAR = "avatar-elaina.png";
 
     private UiUtil() {
     }
@@ -37,9 +44,36 @@ public final class UiUtil {
      */
     public static String avatarFile(String avatar) {
         if (avatar == null || avatar.trim().isEmpty()) {
-            return "avatar-elaina.png";
+            return DEFAULT_AVATAR;
         }
         return avatar.trim();
+    }
+
+    /**
+     * 加载用户头像：user.avatar 为 "custom:文件名" 时从本机头像目录读取，
+     * 否则按内置资源文件名加载；文件缺失或损坏时回退到默认头像。
+     */
+    public static Image loadAvatar(String avatar) {
+        if (avatar != null && avatar.trim().startsWith(AvatarService.CUSTOM_PREFIX)) {
+            Path file = AvatarService.resolveCustomFile(avatar);
+            if (file != null && Files.isRegularFile(file)) {
+                try {
+                    Image image = new Image(file.toUri().toString(),
+                            AvatarService.AVATAR_SIZE, AvatarService.AVATAR_SIZE, true, true);
+                    if (!image.isError()) {
+                        return image;
+                    }
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            }
+            return loadImage(DEFAULT_AVATAR);
+        }
+        Image image = loadImage(avatarFile(avatar));
+        if (image == null || image.isError()) {
+            image = loadImage(DEFAULT_AVATAR);
+        }
+        return image;
     }
 
     public static void setRounded(ImageView imageView, String fileName, double radius) {
@@ -73,7 +107,12 @@ public final class UiUtil {
     }
 
     public static void setCircle(ImageView imageView, String fileName) {
-        imageView.setImage(loadImage(fileName));
+        setCircle(imageView, loadImage(fileName));
+    }
+
+    public static void setCircle(ImageView imageView, Image image) {
+        imageView.setSmooth(true);
+        imageView.setImage(image);
         Circle clip = new Circle();
         clip.centerXProperty().bind(Bindings.createDoubleBinding(
                 () -> imageView.getLayoutBounds().getWidth() / 2,

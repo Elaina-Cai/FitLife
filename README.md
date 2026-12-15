@@ -18,6 +18,7 @@ FitLife 是一款面向大学生的健身和饮食记录管理系统。
 AI 分析建议：把用户资料、健身目标、今日饮食/运动、净热量、本周运动与近 7 天体重整理成数据快照，调用用户自己配置的大模型生成综合评估 / 饮食优化 / 运动计划建议。
 模型配置入口在「AI 分析建议 - 模型设置」或侧边栏「设置 - AI 模型设置」：填写 API 请求地址与 API Key，点击「检索可用模型」一键获取模型列表（也可手动输入模型名）并保存，配置按账号保存在 `ai_config` 表。
 支持 OpenAI 兼容的云端接口（如 DeepSeek `https://api.deepseek.com/v1`、OpenAI `https://api.openai.com/v1`），也支持本机部署的模型端口（Ollama `http://localhost:11434/v1`、LM Studio `http://localhost:1234/v1`、vLLM `http://localhost:8000/v1`，本地模型 API Key 可留空）；程序会依次尝试 `/models`、`/v1/models`、Ollama 原生 `/api/tags` 检索模型，对话兼容 `/chat/completions`、`/v1/chat/completions` 与 `/api/chat`。API Key 仅保存在本机数据库 `ai_config.api_key` 中，请勿在公共电脑上保存私人 Key。
+自定义头像：在「个人中心」点击头像或「更换头像」按钮选择本地图片（支持 PNG / JPG / JPEG / GIF / BMP，不超过 5 MB），程序会自动居中裁剪为正方形并缩放为 256×256 PNG，保存到本机 `~/.fitlife/avatars`，`user.avatar` 中记录 `custom:文件名`；右键头像可「恢复默认头像」。自定义头像同步显示在个人中心与首页顶栏，换头像时会自动清理旧文件。
 
 ## 开发人员
 

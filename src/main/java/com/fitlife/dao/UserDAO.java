@@ -118,6 +118,25 @@ public class UserDAO {
         }
     }
 
+    // 修改用户头像（null 表示恢复默认头像）
+    public boolean updateAvatar(Long id, String avatar) throws SQLException {
+
+        String sql = "UPDATE user SET avatar = ? WHERE id = ?";
+
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            if (avatar == null) {
+                ps.setNull(1, Types.VARCHAR);
+            } else {
+                ps.setString(1, avatar);
+            }
+            ps.setLong(2, id);
+
+            return ps.executeUpdate() > 0;
+        }
+    }
+
     // 修改用户基础资料（身高、体重、年龄、性别）
     public boolean updateProfile(
             Long id,

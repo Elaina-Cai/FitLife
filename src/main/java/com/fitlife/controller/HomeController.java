@@ -153,8 +153,8 @@ public class HomeController {
             e.printStackTrace();
         }
 
-        // 头像来自 user.avatar，未设置时使用占位头像
-        UiUtil.setCircle(topAvatar, UiUtil.avatarFile(user == null ? null : user.getAvatar()));
+        // 头像来自 user.avatar（支持内置资源与自定义图片），未设置时使用占位头像
+        UiUtil.setCircle(topAvatar, UiUtil.loadAvatar(user == null ? null : user.getAvatar()));
 
         // 今日热量（全部来自后端记录）；没有设置目标时显示 --，不再用默认值兜底
         int caloriesShown = calories == null ? 0 : calories.intValue();

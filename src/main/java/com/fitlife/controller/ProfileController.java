@@ -2,25 +2,35 @@ package com.fitlife.controller;
 
 import com.fitlife.entity.BodyMetric;
 import com.fitlife.entity.User;
+import com.fitlife.service.AvatarService;
 import com.fitlife.service.BodyMetricService;
 import com.fitlife.service.UserService;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
+import javafx.scene.Cursor;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.TextField;
+import javafx.scene.control.Tooltip;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.GridPane;
+import javafx.stage.FileChooser;
 
+import java.io.File;
 import java.math.BigDecimal;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.time.LocalDate;
 
 /**
- * 个人中心页控制器：展示用户资料，支持编辑资料、修改密码与退出登录。
+ * 个人中心页控制器：展示用户资料，支持编辑资料、自定义头像、修改密码与退出登录。
  */
 public class ProfileController {
 
@@ -47,12 +57,89 @@ public class ProfileController {
 
     private final UserService userService = new UserService();
     private final BodyMetricService bodyMetricService = new BodyMetricService();
+    private final AvatarService avatarService = new AvatarService();
 
     private User profile;
 
+    // 记住上次选择头像的目录，方便下次打开
+    private static File lastAvatarDir;
+
     @FXML
     private void initialize() {
+        setupAvatarActions();
         refresh();
+    }
+
+    // 头像交互：左键点击更换，右键菜单可更换或恢复默认
+    private void setupAvatarActions() {
+        profileAvatar.setCursor(Cursor.HAND);
+        Tooltip.install(profileAvatar, new Tooltip("点击更换头像，右键可恢复默认头像"));
+        profileAvatar.setOnMouseClicked(event -> {
+            if (event.getButton() == javafx.scene.input.MouseButton.PRIMARY) {
+                changeAvatar();
+            }
+        });
+
+        MenuItem changeItem = new MenuItem("更换头像");
+        changeItem.setOnAction(e -> changeAvatar());
+        MenuItem resetItem = new MenuItem("恢复默认头像");
+        resetItem.setOnAction(e -> resetAvatar());
+        ContextMenu menu = new ContextMenu(changeItem, resetItem);
+        profileAvatar.setOnContextMenuRequested(event ->
+                menu.show(profileAvatar, event.getScreenX(), event.getScreenY()));
+    }
+
+    // 选择本地图片作为头像：自动居中裁剪为正方形并缩放到 256x256
+    @FXML
+    private void changeAvatar() {
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("选择头像图片");
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(
+                "图片文件（PNG/JPG/JPEG/GIF/BMP）", "*.png", "*.jpg", "*.jpeg", "*.gif", "*.bmp"));
+
+        Path startDir = lastAvatarDir != null
+                ? lastAvatarDir.toPath()
+                : Paths.get(System.getProperty("user.home"), "Pictures");
+        if (Files.isDirectory(startDir)) {
+            chooser.setInitialDirectory(startDir.toFile());
+        }
+
+        File file = chooser.showOpenDialog(profileAvatar.getScene() == null
+                ? null : profileAvatar.getScene().getWindow());
+        if (file == null) {
+            return;
+        }
+        lastAvatarDir = file.getParentFile();
+
+        try {
+            String avatar = avatarService.saveCustomAvatar(UiSession.getUserId(), file);
+            User currentUser = UiSession.getCurrentUser();
+            if (currentUser != null) {
+                currentUser.setAvatar(avatar);
+            }
+            refresh();
+        } catch (IllegalArgumentException e) {
+            showAlert(e.getMessage());
+        } catch (Exception e) {
+            showAlert("头像保存失败，请检查数据库连接！");
+            e.printStackTrace();
+        }
+    }
+
+    // 恢复默认头像
+    @FXML
+    private void resetAvatar() {
+        try {
+            avatarService.resetAvatar(UiSession.getUserId());
+            User currentUser = UiSession.getCurrentUser();
+            if (currentUser != null) {
+                currentUser.setAvatar(null);
+            }
+            refresh();
+        } catch (Exception e) {
+            showAlert("恢复默认头像失败，请检查数据库连接！");
+            e.printStackTrace();
+        }
     }
 
     private void refresh() {
@@ -68,11 +155,12 @@ public class ProfileController {
             if (currentUser != null) {
                 currentUser.setNickname(profile.getNickname());
                 currentUser.setCreateTime(profile.getCreateTime());
+                currentUser.setAvatar(profile.getAvatar());
             }
         }
 
-        // 头像来自 user.avatar，未设置时使用占位头像
-        UiUtil.setCircle(profileAvatar, UiUtil.avatarFile(
+        // 头像来自 user.avatar（支持内置资源与自定义图片），未设置时使用占位头像
+        UiUtil.setCircle(profileAvatar, UiUtil.loadAvatar(
                 profile == null ? null : profile.getAvatar()));
 
         profileName.setText(UiSession.getNickname());

@@ -32,12 +32,16 @@
                     <padding>
                         <Insets top="10" bottom="6"/>
                     </padding>
-                    <StackPane>
-                        <ImageView fx:id="profileAvatar" fitWidth="84" fitHeight="84"/>
-                        <Circle radius="7" fill="#35A56B" stroke="#FFFFFF" strokeWidth="2.5"
-                                StackPane.alignment="BOTTOM_RIGHT"
-                                translateX="-4" translateY="-4"/>
-                    </StackPane>
+                    <VBox alignment="CENTER" spacing="4">
+                        <StackPane>
+                            <ImageView fx:id="profileAvatar" fitWidth="84" fitHeight="84"/>
+                            <Circle radius="7" fill="#35A56B" stroke="#FFFFFF" strokeWidth="2.5"
+                                    StackPane.alignment="BOTTOM_RIGHT"
+                                    translateX="-4" translateY="-4"/>
+                        </StackPane>
+                        <Button text="更换头像" styleClass="avatar-action" focusTraversable="false"
+                                onAction="#changeAvatar"/>
+                    </VBox>
                     <VBox spacing="4" HBox.hgrow="ALWAYS">
                         <Label fx:id="profileName" text="Elaina" styleClass="profile-name"/>
                         <Label fx:id="profileId" text="ID: FL20250426" styleClass="profile-id"/>

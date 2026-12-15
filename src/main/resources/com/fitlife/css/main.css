@@ -862,6 +862,25 @@
     -fx-text-fill: #8A9A8F;
 }
 
+.avatar-action {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-text-fill: #35A56B;
+    -fx-font-size: 12px;
+    -fx-padding: 2 6 2 6;
+    -fx-cursor: hand;
+}
+
+.avatar-action:hover {
+    -fx-underline: true;
+    -fx-background-color: transparent;
+}
+
+.avatar-action:focused {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+
 .profile-info-label {
     -fx-font-size: 14px;
     -fx-text-fill: #8A9A8F;
