@@ -172,7 +172,18 @@ java -cp "target/classes;target/test-classes;<mysql-connector-j.jar>" com.fitlif
    - `user.password_hash` 保持 `VARCHAR(255)` 即可（加盐哈希约 97 个字符），旧版无盐哈希无需手动迁移，登录成功后自动升级。
 3. 配置 `src/main/resources/application.properties`：`db.*` 为服务端数据库连接；`server.port` 为服务端端口（默认 8080）；`server.url` 为客户端默认连接的服务端地址（默认 `http://localhost:8080`）。
 
-### 2. 启动服务端
+### 2. 本地一键启动（推荐，只在自己电脑上用）
+
+- 在 IDEA 右上角的运行配置里选择「**FitLife（一键启动）**」，点击运行即可：`com.fitlife.FitLifeLauncher` 会在同一个进程里先启动内嵌服务端，再打开客户端并自动连接本机服务端；关闭窗口后内嵌服务端自动停止。
+- 内嵌服务端只监听 `127.0.0.1:8080`（端口取 `application.properties` 的 `server.port`，被其他程序占用时自动改用随机空闲端口；若该端口已有 FitLife 服务端在运行则直接复用），局域网其他机器无法访问，也不会弹出防火墙提示。
+- 命令行等价方式：`mvn javafx:run`。
+- 运行配置已随项目共享在 `.idea/runConfigurations/`（`FitLife（一键启动）` 与 `FitLife 服务端`）；若 IDEA 运行列表里没出现，执行 File → Reload All from Disk 或重新打开项目即可。
+- 一键启动模式下客户端强制连接本机内嵌服务端，登录页「服务器设置」中保存的地址不生效；需要连接其他服务器时请用下面的分别启动方式。
+- 之后使用演示账号 `testuser / 123456` 登录即可。
+
+### 3. 分别启动服务端与客户端（跨网络 / 多人使用）
+
+**启动服务端：**
 
 ```bash
 mvn -q compile
@@ -182,10 +193,11 @@ java -cp "target/classes;<mysql-connector-j.jar>" com.fitlife.server.FitLifeServ
 - 端口优先级：命令行参数 > 环境变量 `FITLIFE_SERVER_PORT` > 系统属性 `fitlife.server.port` > `application.properties` 的 `server.port` > 默认 `8080`。
 - 启动后访问 `http://127.0.0.1:8080/api/health` 应返回 `{"app":"FitLife","version":1,"time":"...","ok":true}`。
 - 服务端默认监听 `0.0.0.0`，同一局域网的其他电脑可直接访问 `http://<服务端IP>:8080`；跨网络使用需把服务端部署在有公网 IP 的服务器/云主机上，并在安全组或防火墙放行对应 TCP 端口（MySQL 只需服务端本机可访问，**无需对外开放 3306**）。
+- 也可在 IDEA 中运行共享配置「FitLife 服务端」。
 
-### 3. 启动客户端
+**启动客户端：**
 
-- 使用 IDEA 运行 `com.fitlife.FitLifeApplication`，或命令行执行 `mvn javafx:run`。
+- 使用 IDEA 运行 `com.fitlife.FitLifeApplication`。
 - 客户端启动时会请求服务端 `/api/health`；连不上会弹窗提示，并在登录页底部显示当前服务器地址。
 - 点击登录页底部「服务器：http://...（点击修改）」打开「服务器设置」，可填写服务端地址、点击「测试连接」确认服务端与数据库均可用后保存（保存到本机 `~/.fitlife/client.properties`，立即生效）。
 - 之后使用演示账号 `testuser / 123456` 登录即可。

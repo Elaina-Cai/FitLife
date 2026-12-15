@@ -61,7 +61,12 @@ public final class FitLifeServer {
 
     // 启动服务并返回 HttpServer（port 传 0 表示随机可用端口，便于测试）
     public static HttpServer start(int port) throws IOException {
-        HttpServer server = HttpServer.create(new InetSocketAddress("0.0.0.0", port), 0);
+        return start("0.0.0.0", port);
+    }
+
+    // 指定监听地址启动服务（本地一键启动时传 127.0.0.1，只允许本机访问）
+    public static HttpServer start(String host, int port) throws IOException {
+        HttpServer server = HttpServer.create(new InetSocketAddress(host, port), 0);
         server.createContext("/", new ApiServer());
         // 虚拟线程：流式 AI 请求长时间占用连接时不影响其他请求
         server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());

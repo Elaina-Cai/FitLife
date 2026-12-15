@@ -57,7 +57,7 @@
                 <artifactId>javafx-maven-plugin</artifactId>
                 <version>0.0.8</version>
                 <configuration>
-                    <mainClass>com.fitlife.FitLifeApplication</mainClass>
+                    <mainClass>com.fitlife.FitLifeLauncher</mainClass>
                 </configuration>
             </plugin>
 

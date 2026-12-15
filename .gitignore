@@ -1,5 +1,7 @@
-# IDEA
-.idea/
+# IDEA（忽略个人配置，保留共享的运行配置）
+.idea/*
+!.idea/runConfigurations/
+!.idea/runConfigurations/*.xml
 *.iml
 
 # Maven
