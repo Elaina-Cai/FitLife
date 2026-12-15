@@ -122,8 +122,8 @@ public class FoodController {
         int rows = Math.max(1, (int) Math.ceil(filtered.size() / (double) cols));
         for (int r = 0; r < rows; r++) {
             RowConstraints rc = new RowConstraints();
-            rc.setMinHeight(186);
-            rc.setPrefHeight(186);
+            rc.setMinHeight(206);
+            rc.setPrefHeight(206);
             rc.setVgrow(Priority.NEVER);
             foodGrid.getRowConstraints().add(rc);
         }
@@ -145,8 +145,8 @@ public class FoodController {
         card.getStyleClass().add("food-card");
         card.setAlignment(Pos.CENTER);
         card.setSpacing(6);
-        card.setMinHeight(186);
-        card.setPrefHeight(186);
+        card.setMinHeight(206);
+        card.setPrefHeight(206);
 
         // 图片来自 food.image_name（内置资源或自定义图片），没有配图或文件缺失时显示占位图标
         String imageFile = food.getImageName();
@@ -172,19 +172,22 @@ public class FoodController {
             cover.getChildren().add(icon);
         }
 
-        // 自己添加的食物显示「自定义」角标，并支持右键更换图片或删除
-        if (food.getUserId() != null) {
+        // 自己添加的食物显示「自定义」角标，并支持编辑、更换图片与删除
+        boolean custom = food.getUserId() != null;
+        if (custom) {
             Label badge = new Label("自定义");
             badge.getStyleClass().add("food-badge");
             StackPane.setAlignment(badge, Pos.TOP_RIGHT);
             StackPane.setMargin(badge, new Insets(6, 6, 0, 0));
             cover.getChildren().add(badge);
 
+            MenuItem editItem = new MenuItem("编辑食物");
+            editItem.setOnAction(e -> editFood(food));
             MenuItem changeImageItem = new MenuItem("更换图片");
             changeImageItem.setOnAction(e -> changeFoodImage(food));
             MenuItem deleteItem = new MenuItem("删除食物");
             deleteItem.setOnAction(e -> deleteFood(food));
-            ContextMenu menu = new ContextMenu(changeImageItem, deleteItem);
+            ContextMenu menu = new ContextMenu(editItem, changeImageItem, deleteItem);
             card.setOnContextMenuRequested(e ->
                     menu.show(card, e.getScreenX(), e.getScreenY()));
         }
@@ -200,8 +203,30 @@ public class FoodController {
 
         card.getChildren().addAll(name, calory);
 
-        // 点击卡片查看营养详情，并可快速加入今日饮食
-        card.setOnMouseClicked(e -> showFoodDetail(food));
+        // 自定义食物在卡片底部显示明确的「编辑 / 删除」按钮
+        if (custom) {
+            Button editButton = new Button("编辑");
+            editButton.getStyleClass().add("food-action");
+            editButton.setFocusTraversable(false);
+            editButton.setOnAction(e -> editFood(food));
+
+            Button deleteButton = new Button("删除");
+            deleteButton.getStyleClass().addAll("food-action", "food-action-danger");
+            deleteButton.setFocusTraversable(false);
+            deleteButton.setOnAction(e -> deleteFood(food));
+
+            HBox actions = new HBox(4, editButton, deleteButton);
+            actions.setAlignment(Pos.CENTER);
+            actions.setOnMouseClicked(javafx.event.Event::consume);
+            card.getChildren().add(actions);
+        }
+
+        // 左键点击卡片查看营养详情，并可快速加入今日饮食
+        card.setOnMouseClicked(e -> {
+            if (e.getButton() == javafx.scene.input.MouseButton.PRIMARY) {
+                showFoodDetail(food);
+            }
+        });
         return card;
     }
 
@@ -243,29 +268,164 @@ public class FoodController {
 
         dialog.getDialogPane().setContent(grid);
         ButtonType addType = new ButtonType("加入今日饮食", ButtonBar.ButtonData.OK_DONE);
+        ButtonType closeType = new ButtonType("关闭", ButtonBar.ButtonData.CANCEL_CLOSE);
+        ButtonType editType = null;
+        ButtonType deleteType = null;
+        if (food.getUserId() != null) {
+            editType = new ButtonType("编辑食物", ButtonBar.ButtonData.OTHER);
+            deleteType = new ButtonType("删除食物", ButtonBar.ButtonData.OTHER);
+            dialog.getDialogPane().getButtonTypes().addAll(addType, editType, deleteType, closeType);
+        } else {
+            dialog.getDialogPane().getButtonTypes().addAll(addType, closeType);
+        }
+
+        ButtonType result = dialog.showAndWait().orElse(null);
+        if (result == null || result == closeType) {
+            return;
+        }
+        if (result == editType) {
+            editFood(food);
+            return;
+        }
+        if (result == deleteType) {
+            deleteFood(food);
+            return;
+        }
+        if (result != addType) {
+            return;
+        }
+        try {
+            BigDecimal weight = new BigDecimal(weightField.getText().trim());
+            dietService.addDietRecord(
+                    UiSession.getUserId(),
+                    food.getId(),
+                    mealBox.getValue(),
+                    weight,
+                    LocalDate.now()
+            );
+            showAlert("已加入今日饮食记录！");
+        } catch (NumberFormatException e) {
+            showAlert("重量请输入数字！");
+        } catch (IllegalArgumentException e) {
+            showAlert(e.getMessage());
+        } catch (Exception e) {
+            showAlert("添加失败，请检查数据库连接！");
+            e.printStackTrace();
+        }
+    }
+
+    // 编辑自定义食物：修改名称、类别、计量单位与营养数值（图片通过「更换图片」单独维护）
+    private void editFood(Food food) {
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("编辑食物");
+        dialog.setHeaderText("修改自定义食物营养信息（每 100g）");
+        UiUtil.styleDialog(dialog);
+        dialog.getDialogPane().setPrefWidth(480);
+
+        TextField nameField = new TextField(food.getFoodName());
+
+        ComboBox<String> categoryBox = new ComboBox<>(
+                FXCollections.observableArrayList("主食", "肉类", "蛋类", "蔬菜", "水果", "饮品", "其他"));
+        String currentCategory = food.getCategory() == null || food.getCategory().trim().isEmpty()
+                ? "其他" : food.getCategory().trim();
+        if (!categoryBox.getItems().contains(currentCategory)) {
+            categoryBox.getItems().add(currentCategory);
+        }
+        categoryBox.setValue(currentCategory);
+        categoryBox.setMaxWidth(Double.MAX_VALUE);
+
+        ComboBox<String> unitBox = new ComboBox<>(
+                FXCollections.observableArrayList("100g", "100ml"));
+        String currentUnit = unitOf(food);
+        if (!unitBox.getItems().contains(currentUnit)) {
+            unitBox.getItems().add(currentUnit);
+        }
+        unitBox.setValue(currentUnit);
+        unitBox.setMaxWidth(Double.MAX_VALUE);
+
+        TextField caloriesField = new TextField(strip(food.getCalories()));
+        TextField proteinField = new TextField(strip(food.getProtein()));
+        TextField carbField = new TextField(strip(food.getCarbohydrate()));
+        TextField fatField = new TextField(strip(food.getFat()));
+
+        GridPane grid = new GridPane();
+        grid.getStyleClass().add("form-grid");
+        grid.setHgap(12);
+        grid.setVgap(10);
+        grid.addRow(0, new Label("食物名称"), nameField);
+        grid.addRow(1, new Label("类别"), categoryBox);
+        grid.addRow(2, new Label("计量单位"), unitBox);
+        grid.addRow(3, new Label("热量（千卡）"), caloriesField);
+        grid.addRow(4, new Label("蛋白质（克）"), proteinField);
+        grid.addRow(5, new Label("碳水（克）"), carbField);
+        grid.addRow(6, new Label("脂肪（克）"), fatField);
+
+        Label hint = new Label("提示：如需更换图片，可在食物卡片上右键选择「更换图片」。");
+        hint.getStyleClass().add("card-subtitle");
+        hint.setWrapText(true);
+
+        VBox box = new VBox(10, grid, hint);
+        box.setPadding(new Insets(14));
+        dialog.getDialogPane().setContent(box);
+
+        ButtonType okType = new ButtonType("保存", ButtonBar.ButtonData.OK_DONE);
         dialog.getDialogPane().getButtonTypes().addAll(
-                addType, new ButtonType("关闭", ButtonBar.ButtonData.CANCEL_CLOSE));
+                okType, new ButtonType("取消", ButtonBar.ButtonData.CANCEL_CLOSE));
 
         dialog.showAndWait().ifPresent(result -> {
-            if (result != addType) {
+            if (result != okType) {
                 return;
             }
             try {
-                BigDecimal weight = new BigDecimal(weightField.getText().trim());
-                dietService.addDietRecord(
-                        UiSession.getUserId(),
-                        food.getId(),
-                        mealBox.getValue(),
-                        weight,
-                        LocalDate.now()
-                );
-                showAlert("已加入今日饮食记录！");
+                String name = nameField.getText() == null ? "" : nameField.getText().trim();
+                if (name.isEmpty()) {
+                    showAlert("食物名称不能为空！");
+                    return;
+                }
+                if (name.length() > 100) {
+                    showAlert("食物名称不能超过 100 个字符！");
+                    return;
+                }
+                // 同名校验排除自己，只在当前账号可见范围内判断
+                Food existing = foodDAO.findByName(name, UiSession.getUserId());
+                if (existing != null && !existing.getId().equals(food.getId())) {
+                    showAlert("食物「" + name + "」已存在，请勿重复添加！");
+                    return;
+                }
+
+                BigDecimal calories = new BigDecimal(caloriesField.getText().trim());
+                BigDecimal protein = new BigDecimal(proteinField.getText().trim());
+                BigDecimal carbohydrate = new BigDecimal(carbField.getText().trim());
+                BigDecimal fat = new BigDecimal(fatField.getText().trim());
+                if (calories.compareTo(BigDecimal.ZERO) < 0 || protein.compareTo(BigDecimal.ZERO) < 0
+                        || carbohydrate.compareTo(BigDecimal.ZERO) < 0 || fat.compareTo(BigDecimal.ZERO) < 0) {
+                    showAlert("营养数值不能为负数！");
+                    return;
+                }
+
+                Food updated = new Food();
+                updated.setId(food.getId());
+                updated.setFoodName(name);
+                updated.setCategory(categoryBox.getValue());
+                updated.setUnit(unitBox.getValue());
+                updated.setCalories(calories);
+                updated.setProtein(protein);
+                updated.setCarbohydrate(carbohydrate);
+                updated.setFat(fat);
+                updated.setImageName(food.getImageName());
+                updated.setUserId(food.getUserId());
+
+                if (!foodDAO.update(updated)) {
+                    showAlert("保存失败，请检查数据库连接！");
+                    return;
+                }
+                loadFoods();
             } catch (NumberFormatException e) {
-                showAlert("重量请输入数字！");
+                showAlert("营养数值请输入数字！");
             } catch (IllegalArgumentException e) {
                 showAlert(e.getMessage());
             } catch (Exception e) {
-                showAlert("添加失败，请检查数据库连接！");
+                showAlert("保存失败，请检查数据库连接！");
                 e.printStackTrace();
             }
         });
@@ -536,10 +696,19 @@ public class FoodController {
                 food.setFoodName(name);
                 food.setCategory(categoryBox.getValue());
                 food.setUnit(unitBox.getValue());
-                food.setCalories(new BigDecimal(caloriesField.getText().trim()));
-                food.setProtein(new BigDecimal(proteinField.getText().trim()));
-                food.setCarbohydrate(new BigDecimal(carbField.getText().trim()));
-                food.setFat(new BigDecimal(fatField.getText().trim()));
+                BigDecimal calories = new BigDecimal(caloriesField.getText().trim());
+                BigDecimal protein = new BigDecimal(proteinField.getText().trim());
+                BigDecimal carbohydrate = new BigDecimal(carbField.getText().trim());
+                BigDecimal fat = new BigDecimal(fatField.getText().trim());
+                if (calories.compareTo(BigDecimal.ZERO) < 0 || protein.compareTo(BigDecimal.ZERO) < 0
+                        || carbohydrate.compareTo(BigDecimal.ZERO) < 0 || fat.compareTo(BigDecimal.ZERO) < 0) {
+                    showAlert("营养数值不能为负数！");
+                    return;
+                }
+                food.setCalories(calories);
+                food.setProtein(protein);
+                food.setCarbohydrate(carbohydrate);
+                food.setFat(fat);
                 // 归属当前账号：只有自己能看到自己添加的食物
                 food.setUserId(UiSession.getUserId());
 

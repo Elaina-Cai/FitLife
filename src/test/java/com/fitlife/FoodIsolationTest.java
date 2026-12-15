@@ -37,13 +37,16 @@ public class FoodIsolationTest {
         String imageB = null;
 
         try {
-            // 1. 内置食物对所有账号可见
+            // 1. 内置食物对所有账号可见（以测试前各自可见数量为基线，兼容账号已有自定义食物的情况）
             List<Food> visibleA = foodDAO.findVisible(USER_A);
             List<Food> visibleB = foodDAO.findVisible(USER_B);
-            int builtinCount = visibleA.size();
+            long builtinCount = visibleA.stream().filter(f -> f.getUserId() == null).count();
+            int baseA = visibleA.size();
+            int baseB = visibleB.size();
             check(builtinCount >= 8, "内置食物数量：" + builtinCount);
-            check(visibleA.stream().allMatch(f -> f.getUserId() == null), "初始时可见食物均为系统内置");
-            check(visibleB.size() == builtinCount, "两个账号初始可见的内置食物数量一致");
+            check(visibleB.stream().filter(f -> f.getUserId() == null).count() == builtinCount,
+                    "两个账号看到的内置食物数量一致");
+            System.out.println("测试前可见数量：A=" + baseA + "，B=" + baseB);
 
             // 2. 自定义食物图片：800x400（左右各 80px 红/蓝，中间绿色），裁剪后应为 16:10 的中间绿色区域
             File source = new File(tempDir.toFile(), "food-800x400.png");
@@ -86,8 +89,8 @@ public class FoodIsolationTest {
                 }
             }
             check(foodA != null, "用户 A 可见列表中能找到自己添加的食物");
-            check(foodDAO.findVisible(USER_A).size() == builtinCount + 1, "用户 A 可见食物数量 +1");
-            check(foodDAO.findVisible(USER_B).size() == builtinCount, "用户 B 可见食物数量不变");
+            check(foodDAO.findVisible(USER_A).size() == baseA + 1, "用户 A 可见食物数量 +1");
+            check(foodDAO.findVisible(USER_B).size() == baseB, "用户 B 可见食物数量不变");
             check(foodDAO.findVisible(USER_B).stream().noneMatch(f -> name.equals(f.getFoodName())),
                     "用户 B 看不到用户 A 添加的食物");
 
@@ -158,8 +161,11 @@ public class FoodIsolationTest {
 
         // 清理后确认恢复原状
         List<Food> afterA = foodDAO.findVisible(USER_A);
-        check(afterA.stream().allMatch(f -> f.getUserId() == null), "测试结束后用户 A 只剩系统内置食物");
-        check(afterA.size() == foodDAO.findVisible(USER_B).size(), "测试结束后两个账号可见食物数量一致");
+        List<Food> afterB = foodDAO.findVisible(USER_B);
+        check(afterA.stream().noneMatch(f -> f.getFoodName() != null && f.getFoodName().startsWith("隔离测试食物")),
+                "测试结束后用户 A 看不到测试食物");
+        check(afterB.stream().noneMatch(f -> f.getFoodName() != null && f.getFoodName().startsWith("隔离测试食物")),
+                "测试结束后用户 B 看不到测试食物");
         if (imageA != null) {
             Path f = FoodImageService.resolveCustomFile(imageA);
             check(f == null || !Files.exists(f), "测试结束后自定义图片文件已清理");

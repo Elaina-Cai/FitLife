@@ -221,11 +221,18 @@ public class DietController {
                     + strip(record.getProtein()) + "g";
 
             recordList.getChildren().add(buildRow(foodName, desc,
-                    timeText(record.getRecordTime()), imageFile, record.getId()));
+                    timeText(record.getRecordTime()), imageFile, record, food));
         }
     }
 
-    private HBox buildRow(String name, String desc, String time, String imageFile, Long recordId) {
+    private HBox buildRow(
+            String name,
+            String desc,
+            String time,
+            String imageFile,
+            DietRecord record,
+            Food food
+    ) {
         HBox row = new HBox();
         row.getStyleClass().add("record-item");
         row.setAlignment(Pos.CENTER_LEFT);
@@ -260,14 +267,145 @@ public class DietController {
         Label timeLabel = new Label(time);
         timeLabel.getStyleClass().add("record-time");
 
-        // 行尾的「⋯」按钮：点击可删除这条记录
-        Button moreButton = new Button("⋯");
-        moreButton.getStyleClass().add("more-button");
-        moreButton.setFocusTraversable(false);
-        moreButton.setOnAction(e -> confirmDeleteRecord(recordId));
+        // 行尾操作按钮：编辑 / 删除
+        Button editButton = new Button("编辑");
+        editButton.getStyleClass().add("record-action");
+        editButton.setFocusTraversable(false);
+        editButton.setOnAction(e -> editRecord(record, food));
 
-        row.getChildren().addAll(texts, timeLabel, moreButton);
+        Button deleteButton = new Button("删除");
+        deleteButton.getStyleClass().addAll("record-action", "record-action-danger");
+        deleteButton.setFocusTraversable(false);
+        deleteButton.setOnAction(e -> confirmDeleteRecord(record.getId()));
+
+        HBox actions = new HBox(4, editButton, deleteButton);
+        actions.setAlignment(Pos.CENTER_RIGHT);
+
+        row.getChildren().addAll(texts, timeLabel, actions);
         return row;
+    }
+
+    // 修改饮食记录：可调整食物、餐次、重量、日期与时间，保存时按最新重量重新计算营养
+    private void editRecord(DietRecord record, Food currentFood) {
+        List<Food> foods;
+        try {
+            foods = foodDAO.findVisible(UiSession.getUserId());
+        } catch (Exception e) {
+            e.printStackTrace();
+            showAlert("读取食物列表失败，请检查数据库连接！");
+            return;
+        }
+        if (currentFood != null && foods.stream().noneMatch(f -> f.getId().equals(currentFood.getId()))) {
+            foods.add(currentFood);
+        }
+
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("修改饮食记录");
+        dialog.setHeaderText("修改饮食记录（保存后会按新重量重新计算营养）");
+        UiUtil.styleDialog(dialog);
+
+        ComboBox<Food> foodBox = new ComboBox<>(FXCollections.observableArrayList(foods));
+        foodBox.setMaxWidth(Double.MAX_VALUE);
+        foodBox.setConverter(new StringConverter<Food>() {
+            @Override
+            public String toString(Food food) {
+                if (food == null) {
+                    return "";
+                }
+                return food.getUserId() == null
+                        ? food.getFoodName() : food.getFoodName() + "（自定义）";
+            }
+
+            @Override
+            public Food fromString(String text) {
+                return null;
+            }
+        });
+        Food selectedFood = currentFood;
+        if (selectedFood == null) {
+            for (Food item : foods) {
+                if (item.getId().equals(record.getFoodId())) {
+                    selectedFood = item;
+                }
+            }
+        }
+        foodBox.setValue(selectedFood);
+
+        ComboBox<String> mealBox = new ComboBox<>(
+                FXCollections.observableArrayList("早餐", "午餐", "晚餐", "加餐"));
+        String currentMeal = record.getMealType() == null ? "早餐" : record.getMealType().trim();
+        mealBox.setValue(mealBox.getItems().contains(currentMeal) ? currentMeal : "早餐");
+        mealBox.setMaxWidth(Double.MAX_VALUE);
+
+        TextField weightField = new TextField(record.getFoodWeight() == null
+                ? "100" : strip(record.getFoodWeight()));
+        weightField.setPromptText("克");
+
+        DatePicker datePicker = new DatePicker(
+                record.getRecordDate() == null ? selectedDate : record.getRecordDate());
+
+        TextField timeField = new TextField(record.getRecordTime() == null
+                ? LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"))
+                : record.getRecordTime().format(DateTimeFormatter.ofPattern("HH:mm")));
+        timeField.setPromptText("HH:mm");
+
+        GridPane grid = new GridPane();
+        grid.getStyleClass().add("form-grid");
+        grid.setHgap(12);
+        grid.setVgap(10);
+        grid.addRow(0, new Label("食物"), foodBox);
+        grid.addRow(1, new Label("餐次"), mealBox);
+        grid.addRow(2, new Label("重量（克）"), weightField);
+        grid.addRow(3, new Label("日期"), datePicker);
+        grid.addRow(4, new Label("时间（HH:mm）"), timeField);
+
+        dialog.getDialogPane().setContent(grid);
+        ButtonType okType = new ButtonType("保存", ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().addAll(
+                okType, new ButtonType("取消", ButtonBar.ButtonData.CANCEL_CLOSE));
+
+        dialog.showAndWait().ifPresent(result -> {
+            if (result != okType) {
+                return;
+            }
+            Food food = foodBox.getValue();
+            if (food == null) {
+                showAlert("请选择食物！");
+                return;
+            }
+            if (datePicker.getValue() == null) {
+                showAlert("请选择日期！");
+                return;
+            }
+            try {
+                BigDecimal weight = new BigDecimal(weightField.getText().trim());
+                LocalTime recordTime;
+                try {
+                    recordTime = LocalTime.parse(timeField.getText().trim(),
+                            DateTimeFormatter.ofPattern("H:mm"));
+                } catch (DateTimeParseException e) {
+                    showAlert("时间格式请使用 HH:mm，例如 12:30！");
+                    return;
+                }
+                dietService.update(
+                        record.getId(),
+                        UiSession.getUserId(),
+                        food.getId(),
+                        mealBox.getValue(),
+                        weight,
+                        datePicker.getValue(),
+                        recordTime
+                );
+                refresh();
+            } catch (NumberFormatException e) {
+                showAlert("重量请输入数字！");
+            } catch (IllegalArgumentException e) {
+                showAlert(e.getMessage());
+            } catch (Exception e) {
+                showAlert("保存失败，请检查数据库连接！");
+                e.printStackTrace();
+            }
+        });
     }
 
     // 删除一条饮食记录（带确认）
@@ -280,18 +418,19 @@ public class DietController {
         confirm.setHeaderText(null);
         confirm.setContentText("确定删除这条饮食记录吗？");
         UiUtil.styleDialog(confirm);
-        confirm.showAndWait().ifPresent(result -> {
-            if (result != ButtonType.OK) {
-                return;
-            }
-            try {
-                dietService.delete(recordId, UiSession.getUserId());
-                refresh();
-            } catch (Exception e) {
-                showAlert("删除失败，请检查数据库连接！");
-                e.printStackTrace();
-            }
-        });
+        ButtonType deleteType = new ButtonType("删除", ButtonBar.ButtonData.OK_DONE);
+        confirm.getButtonTypes().setAll(
+                deleteType, new ButtonType("取消", ButtonBar.ButtonData.CANCEL_CLOSE));
+        if (confirm.showAndWait().orElse(null) != deleteType) {
+            return;
+        }
+        try {
+            dietService.delete(recordId, UiSession.getUserId());
+            refresh();
+        } catch (Exception e) {
+            showAlert("删除失败，请检查数据库连接！");
+            e.printStackTrace();
+        }
     }
 
     private String strip(BigDecimal value) {

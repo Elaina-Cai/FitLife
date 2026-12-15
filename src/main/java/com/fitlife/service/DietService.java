@@ -204,6 +204,20 @@ public class DietService {
             java.time.LocalDate recordDate
     ) throws SQLException {
 
+        return update(id, userId, foodId, mealType, weight, recordDate, null);
+    }
+
+    // 修改饮食记录（带记录时间，时间传 null 时保持为空）
+    public boolean update(
+            Long id,
+            Long userId,
+            Long foodId,
+            String mealType,
+            BigDecimal weight,
+            java.time.LocalDate recordDate,
+            java.time.LocalTime recordTime
+    ) throws SQLException {
+
         if (id == null || id <= 0) {
             throw new IllegalArgumentException("记录 ID 不合法！");
         }
@@ -237,8 +251,9 @@ public class DietService {
         DietRecord record = calculateNutrition(food, weight);
         record.setId(id);
         record.setUserId(userId);
-        record.setMealType(mealType);
+        record.setMealType(mealType.trim());
         record.setRecordDate(recordDate);
+        record.setRecordTime(recordTime);
 
         return dietDAO.update(record);
     }
