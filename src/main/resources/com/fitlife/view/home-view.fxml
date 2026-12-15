@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.chart.BarChart?>
+<?import javafx.scene.chart.CategoryAxis?>
+<?import javafx.scene.chart.NumberAxis?>
+<?import javafx.scene.chart.PieChart?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<ScrollPane fitToWidth="true" fitToHeight="true" styleClass="page-scroll"
+            xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="com.fitlife.controller.HomeController">
+
+    <VBox styleClass="page-content" spacing="16">
+
+        <!-- ========== 顶栏 ========== -->
+        <HBox styleClass="page-header" alignment="CENTER_LEFT" spacing="14">
+
+            <HBox styleClass="search-box" alignment="CENTER_LEFT">
+                <Label text="🔍" styleClass="search-icon"/>
+                <TextField fx:id="searchField" promptText="搜索食物、运动..."
+                           focusTraversable="false" onAction="#handleSearch"/>
+            </HBox>
+
+            <Region HBox.hgrow="ALWAYS"/>
+
+            <Button text="🔔" styleClass="icon-button"/>
+            <Button text="✉️" styleClass="icon-button"/>
+
+            <HBox alignment="CENTER" spacing="8">
+                <ImageView fx:id="topAvatar" fitWidth="36" fitHeight="36"
+                           styleClass="topbar-avatar"/>
+                <Label fx:id="topName" text="Elaina" styleClass="topbar-name"/>
+                <Label text="▾" styleClass="topbar-caret"/>
+            </HBox>
+        </HBox>
+
+        <!-- ========== Banner ========== -->
+        <HBox styleClass="banner-card">
+
+            <VBox spacing="4" alignment="CENTER_LEFT" HBox.hgrow="ALWAYS">
+                <padding>
+                    <Insets top="20" right="20" bottom="20" left="34"/>
+                </padding>
+                <Label text="更健康的你" styleClass="banner-title"/>
+                <Label text="从 FitLife 开始" styleClass="banner-title-em"/>
+                <Label text="记录 · 坚持 · 成长" styleClass="banner-subtitle">
+                    <padding>
+                        <Insets top="8"/>
+                    </padding>
+                </Label>
+            </VBox>
+
+            <StackPane alignment="TOP_RIGHT">
+                <ImageView fx:id="bannerImage" fitHeight="168" preserveRatio="true"/>
+                <Label fx:id="bannerDate" text="2025年4月26日  星期六" styleClass="banner-date-chip">
+                    <StackPane.alignment>TOP_RIGHT</StackPane.alignment>
+                    <padding>
+                        <Insets top="12" right="12"/>
+                    </padding>
+                </Label>
+            </StackPane>
+        </HBox>
+
+        <!-- ========== 今日数据四宫格 ========== -->
+        <HBox spacing="14">
+
+            <HBox styleClass="stat-card" HBox.hgrow="ALWAYS" alignment="CENTER_LEFT" spacing="14">
+                <HBox styleClass="stat-icon-wrap, stat-icon-orange" alignment="CENTER">
+                    <Label text="🔥"/>
+                </HBox>
+                <VBox spacing="2" alignment="CENTER_LEFT">
+                    <Label text="今日热量" styleClass="stat-label"/>
+                    <HBox alignment="BOTTOM_LEFT" spacing="3">
+                        <Label fx:id="statCalories" text="1280" styleClass="stat-value, stat-value-orange"/>
+                        <Label fx:id="statCaloriesGoal" text="/ 2000 千卡" styleClass="stat-unit"/>
+                    </HBox>
+                </VBox>
+            </HBox>
+
+            <HBox styleClass="stat-card" HBox.hgrow="ALWAYS" alignment="CENTER_LEFT" spacing="14">
+                <HBox styleClass="stat-icon-wrap, stat-icon-blue" alignment="CENTER">
+                    <Label text="🏃"/>
+                </HBox>
+                <VBox spacing="2" alignment="CENTER_LEFT">
+                    <Label text="今日运动" styleClass="stat-label"/>
+                    <HBox alignment="BOTTOM_LEFT" spacing="3">
+                        <Label fx:id="statExercise" text="45" styleClass="stat-value, stat-value-blue"/>
+                        <Label fx:id="statExerciseGoal" text="/ 60 分钟" styleClass="stat-unit"/>
+                    </HBox>
+                </VBox>
+            </HBox>
+
+            <HBox styleClass="stat-card" HBox.hgrow="ALWAYS" alignment="CENTER_LEFT" spacing="14">
+                <HBox styleClass="stat-icon-wrap, stat-icon-green" alignment="CENTER">
+                    <Label text="⚖️"/>
+                </HBox>
+                <VBox spacing="2" alignment="CENTER_LEFT">
+                    <Label text="体重" styleClass="stat-label"/>
+                    <HBox alignment="BOTTOM_LEFT" spacing="4">
+                        <Label fx:id="statWeight" text="52.5" styleClass="stat-value, stat-value-green"/>
+                        <Label text="kg" styleClass="stat-unit"/>
+                        <Label text="↓ 0.2" style="-fx-font-size: 12px; -fx-text-fill: #35A56B; -fx-font-weight: bold;"/>
+                    </HBox>
+                </VBox>
+            </HBox>
+
+            <HBox styleClass="stat-card" HBox.hgrow="ALWAYS" alignment="CENTER_LEFT" spacing="14">
+                <HBox styleClass="stat-icon-wrap, stat-icon-yellow" alignment="CENTER">
+                    <Label text="🏆"/>
+                </HBox>
+                <VBox spacing="2" alignment="CENTER_LEFT">
+                    <Label text="本周达成" styleClass="stat-label"/>
+                    <HBox alignment="BOTTOM_LEFT" spacing="3">
+                        <Label fx:id="statWeek" text="4/7" styleClass="stat-value, stat-value-yellow"/>
+                        <Label text="天" styleClass="stat-unit"/>
+                    </HBox>
+                </VBox>
+            </HBox>
+        </HBox>
+
+        <!-- ========== 营养摄入分布 + 今日运动 ========== -->
+        <HBox spacing="14" VBox.vgrow="ALWAYS">
+
+            <!-- 营养摄入分布 -->
+            <VBox styleClass="card" spacing="12" HBox.hgrow="ALWAYS" maxWidth="470" minWidth="380">
+                <HBox alignment="CENTER_LEFT">
+                    <Label text="营养摄入分布" styleClass="card-title"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label text="详情 ›" styleClass="card-link" onMouseClicked="#goDiet"/>
+                </HBox>
+
+                <HBox spacing="22" alignment="CENTER" VBox.vgrow="ALWAYS">
+                    <StackPane styleClass="donut-pane">
+                        <PieChart fx:id="nutritionPie" legendVisible="false"
+                                  labelsVisible="false" prefWidth="170" prefHeight="170"
+                                  startAngle="90"/>
+                        <VBox styleClass="donut-center">
+                            <Label fx:id="nutritionCenterValue" text="1280" styleClass="donut-value"/>
+                            <Label text="千卡" styleClass="donut-label"/>
+                        </VBox>
+                    </StackPane>
+
+                    <VBox spacing="16" alignment="CENTER_LEFT" minWidth="150">
+                        <HBox spacing="10" alignment="CENTER_LEFT">
+                            <HBox styleClass="legend-dot, legend-dot-green"/>
+                            <Label text="碳水" styleClass="legend-name"/>
+                            <Region HBox.hgrow="ALWAYS"/>
+                            <Label fx:id="carbPct" text="52%" styleClass="legend-value"/>
+                        </HBox>
+                        <HBox spacing="10" alignment="CENTER_LEFT">
+                            <HBox styleClass="legend-dot, legend-dot-purple"/>
+                            <Label text="蛋白质" styleClass="legend-name"/>
+                            <Region HBox.hgrow="ALWAYS"/>
+                            <Label fx:id="proteinPct" text="28%" styleClass="legend-value"/>
+                        </HBox>
+                        <HBox spacing="10" alignment="CENTER_LEFT">
+                            <HBox styleClass="legend-dot, legend-dot-orange"/>
+                            <Label text="脂肪" styleClass="legend-name"/>
+                            <Region HBox.hgrow="ALWAYS"/>
+                            <Label fx:id="fatPct" text="20%" styleClass="legend-value"/>
+                        </HBox>
+                    </VBox>
+                </HBox>
+            </VBox>
+
+            <!-- 今日运动 -->
+            <VBox styleClass="card" spacing="12" HBox.hgrow="ALWAYS" prefWidth="0">
+                <HBox alignment="CENTER_LEFT">
+                    <Label text="今日运动" styleClass="card-title"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label text="坚持运动，遇见更好的自己" styleClass="card-subtitle"/>
+                </HBox>
+
+                <HBox spacing="18" alignment="CENTER" VBox.vgrow="ALWAYS">
+                    <VBox spacing="4" alignment="CENTER_LEFT" minWidth="112">
+                        <Label text="🏃" style="-fx-font-size: 24px;"/>
+                        <HBox alignment="BOTTOM_LEFT" spacing="2">
+                            <Label fx:id="todayExercise" text="45" styleClass="stat-value, stat-value-blue"/>
+                            <Label text="分钟" styleClass="stat-unit"/>
+                        </HBox>
+                        <Label fx:id="todayCalories" text="消耗 350 千卡" styleClass="stat-extra"/>
+                    </VBox>
+
+                    <BarChart fx:id="exerciseBar" legendVisible="false"
+                              horizontalGridLinesVisible="false"
+                              verticalGridLinesVisible="false"
+                              HBox.hgrow="ALWAYS"
+                              minHeight="150" prefHeight="170" maxHeight="240">
+                        <xAxis>
+                            <CategoryAxis side="BOTTOM" tickMarkVisible="false"/>
+                        </xAxis>
+                        <yAxis>
+                            <NumberAxis side="LEFT" tickLabelsVisible="false"
+                                        tickMarkVisible="false" minorTickVisible="false"
+                                        forceZeroInRange="true" upperBound="60" lowerBound="0"
+                                        autoRanging="false"/>
+                        </yAxis>
+                    </BarChart>
+                </HBox>
+            </VBox>
+        </HBox>
+
+    </VBox>
+</ScrollPane>

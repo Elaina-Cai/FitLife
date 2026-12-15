@@ -1,0 +1,959 @@
+/* =========================================================
+   FitLife 绿色健康主题设计系统
+   配色取自设计稿：深绿侧边栏 / 浅绿灰背景 / 白色圆角卡片
+   ========================================================= */
+
+.root {
+    -fx-font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+    -fx-background-color: #F3F8F4;
+}
+
+
+/* =========================================================
+   左侧导航栏
+   ========================================================= */
+
+.sidebar {
+    -fx-background-color: linear-gradient(to bottom, #256B42 0%, #1C5232 100%);
+    -fx-padding: 26 16 20 16;
+}
+
+.brand-box {
+    -fx-padding: 4 8 18 8;
+}
+
+.brand-title {
+    -fx-font-size: 25px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #FFFFFF;
+}
+
+.brand-leaf {
+    -fx-font-size: 22px;
+    -fx-text-fill: #A8DDBD;
+}
+
+.nav-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: rgba(255, 255, 255, 0.82);
+    -fx-font-size: 14px;
+    -fx-alignment: CENTER_LEFT;
+    -fx-padding: 11 14 11 14;
+    -fx-background-radius: 10px;
+    -fx-border-color: transparent;
+    -fx-cursor: hand;
+    -fx-min-width: 186;
+}
+
+.nav-button:hover {
+    -fx-background-color: rgba(255, 255, 255, 0.10);
+    -fx-text-fill: #FFFFFF;
+}
+
+.nav-button.active {
+    -fx-background-color: rgba(255, 255, 255, 0.20);
+    -fx-text-fill: #FFFFFF;
+    -fx-font-weight: bold;
+}
+
+.nav-button:focused {
+    -fx-border-color: transparent;
+}
+
+.sidebar-quote {
+    -fx-text-fill: rgba(255, 255, 255, 0.55);
+    -fx-font-size: 11px;
+    -fx-padding: 0 6;
+}
+
+.sidebar-quote-sub {
+    -fx-text-fill: rgba(255, 255, 255, 0.38);
+    -fx-font-size: 10px;
+    -fx-padding: 0 6;
+}
+
+.sidebar-separator .line {
+    -fx-border-color: rgba(255, 255, 255, 0.15);
+}
+
+
+/* =========================================================
+   内容区域
+   ========================================================= */
+
+.content-area {
+    -fx-background-color: #F3F8F4;
+}
+
+.page-scroll {
+    -fx-background: transparent;
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+
+.page-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.page-scroll .scroll-bar:vertical {
+    -fx-background-color: transparent;
+}
+
+.page-scroll .scroll-bar:horizontal {
+    -fx-background-color: transparent;
+}
+
+.page-scroll .scroll-bar:vertical .thumb {
+    -fx-background-color: rgba(60, 130, 90, 0.35);
+    -fx-background-radius: 6;
+}
+
+.page-content {
+    -fx-padding: 22 30 30 30;
+    -fx-spacing: 18;
+    -fx-background-color: #F3F8F4;
+}
+
+
+/* =========================================================
+   页头
+   ========================================================= */
+
+.page-header {
+    -fx-padding: 2 0 4 0;
+}
+
+.page-title {
+    -fx-font-size: 24px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #243528;
+}
+
+.search-box {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 10px;
+    -fx-padding: 2 14 2 14;
+    -fx-border-color: #E4EDE7;
+    -fx-border-radius: 10px;
+}
+
+.search-box .search-icon {
+    -fx-font-size: 13px;
+    -fx-text-fill: #9AA9A0;
+}
+
+.search-box .text-field {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-font-size: 13px;
+    -fx-prompt-text-fill: #A7B5AC;
+    -fx-padding: 7 4 7 6;
+    -fx-min-width: 220;
+}
+
+.search-box .text-field:focused {
+    -fx-border-color: transparent;
+    -fx-background-color: transparent;
+}
+
+.icon-button {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 50%;
+    -fx-min-width: 38;
+    -fx-min-height: 38;
+    -fx-max-width: 38;
+    -fx-max-height: 38;
+    -fx-font-size: 15px;
+    -fx-cursor: hand;
+    -fx-border-color: #E4EDE7;
+    -fx-border-radius: 50%;
+    -fx-padding: 0;
+}
+
+.icon-button:hover {
+    -fx-background-color: #EAF4EE;
+}
+
+.topbar-avatar {
+    -fx-effect: dropshadow(gaussian, rgba(35, 90, 55, 0.20), 8, 0.2, 0, 2);
+}
+
+.topbar-name {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #243528;
+}
+
+.topbar-caret {
+    -fx-font-size: 10px;
+    -fx-text-fill: #9AA9A0;
+}
+
+
+/* =========================================================
+   通用卡片
+   ========================================================= */
+
+.card {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 16px;
+    -fx-padding: 20 22 20 22;
+    -fx-effect: dropshadow(
+            gaussian,
+            rgba(35, 90, 55, 0.10),
+            18,
+            0.20,
+            0,
+            6
+    );
+}
+
+.card-title {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #243528;
+}
+
+.card-link {
+    -fx-font-size: 12px;
+    -fx-text-fill: #9AA9A0;
+    -fx-cursor: hand;
+}
+
+.card-subtitle {
+    -fx-font-size: 12px;
+    -fx-text-fill: #9AA9A0;
+}
+
+
+/* =========================================================
+   统计卡（首页四宫格 / 各页顶部指标）
+   ========================================================= */
+
+.stat-card {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 16px;
+    -fx-padding: 18 20 18 20;
+    -fx-spacing: 8;
+    -fx-effect: dropshadow(
+            gaussian,
+            rgba(35, 90, 55, 0.10),
+            16,
+            0.20,
+            0,
+            5
+    );
+}
+
+.stat-icon-wrap {
+    -fx-min-width: 36;
+    -fx-min-height: 36;
+    -fx-max-width: 36;
+    -fx-max-height: 36;
+    -fx-background-radius: 10px;
+    -fx-alignment: CENTER;
+    -fx-font-size: 17px;
+}
+
+.stat-icon-orange { -fx-background-color: #FDEEDD; }
+.stat-icon-blue   { -fx-background-color: #E5F1FB; }
+.stat-icon-green  { -fx-background-color: #E5F3EC; }
+.stat-icon-yellow { -fx-background-color: #FBF3DC; }
+.stat-icon-purple { -fx-background-color: #ECEAF8; }
+.stat-icon-teal   { -fx-background-color: #E3F4EE; }
+
+.stat-label {
+    -fx-font-size: 12px;
+    -fx-text-fill: #8A9A8F;
+}
+
+.stat-value {
+    -fx-font-size: 26px;
+    -fx-font-weight: bold;
+}
+
+.stat-value-orange { -fx-text-fill: #F2994A; }
+.stat-value-blue   { -fx-text-fill: #5B9BD5; }
+.stat-value-green  { -fx-text-fill: #35A56B; }
+.stat-value-yellow { -fx-text-fill: #E6B93D; }
+.stat-value-dark   { -fx-text-fill: #243528; }
+.stat-value-purple { -fx-text-fill: #8E84D8; }
+
+.stat-unit {
+    -fx-font-size: 12px;
+    -fx-text-fill: #8A9A8F;
+}
+
+.stat-extra {
+    -fx-font-size: 11px;
+    -fx-text-fill: #A7B5AC;
+}
+
+
+/* =========================================================
+   按钮
+   ========================================================= */
+
+.btn-primary {
+    -fx-background-color: #35A56B;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+    -fx-padding: 9 20 9 20;
+    -fx-background-radius: 8px;
+    -fx-border-color: transparent;
+    -fx-cursor: hand;
+}
+
+.btn-primary:hover {
+    -fx-background-color: #2B8F5B;
+}
+
+.btn-primary:focused {
+    -fx-border-color: transparent;
+}
+
+.btn-outline {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #35A56B;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-text-fill: #35A56B;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-padding: 8 22 8 22;
+    -fx-cursor: hand;
+}
+
+.btn-outline:hover {
+    -fx-background-color: #EAF4EE;
+}
+
+.btn-outline:focused {
+    -fx-border-color: #35A56B;
+}
+
+.date-pill {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 8px;
+    -fx-border-color: #E4EDE7;
+    -fx-border-radius: 8px;
+    -fx-padding: 8 14 8 14;
+    -fx-font-size: 13px;
+    -fx-text-fill: #4A5A50;
+    -fx-cursor: hand;
+}
+
+.date-pill:hover {
+    -fx-background-color: #EAF4EE;
+}
+
+.date-pill:focused {
+    -fx-border-color: #E4EDE7;
+}
+
+
+/* =========================================================
+   Banner
+   ========================================================= */
+
+.banner-card {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 16px;
+    -fx-effect: dropshadow(
+            gaussian,
+            rgba(35, 90, 55, 0.10),
+            18,
+            0.20,
+            0,
+            6
+    );
+}
+
+.banner-title {
+    -fx-font-size: 30px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1E4630;
+}
+
+.banner-title-em {
+    -fx-font-size: 30px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #35A56B;
+}
+
+.banner-subtitle {
+    -fx-font-size: 14px;
+    -fx-text-fill: #7C8C82;
+    -fx-letter-spacing: 4;
+}
+
+.banner-date-chip {
+    -fx-background-color: rgba(30, 70, 48, 0.55);
+    -fx-background-radius: 20px;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-size: 11px;
+    -fx-padding: 5 14 5 14;
+}
+
+
+/* =========================================================
+   列表行（饮食记录 / 训练记录）
+   ========================================================= */
+
+.record-item {
+    -fx-padding: 10 4 10 4;
+    -fx-spacing: 12;
+    -fx-alignment: CENTER_LEFT;
+    -fx-border-color: transparent transparent #F0F5F1 transparent;
+    -fx-border-width: 0 0 1 0;
+}
+
+.record-thumb {
+    -fx-min-width: 52;
+    -fx-min-height: 52;
+    -fx-max-width: 52;
+    -fx-max-height: 52;
+    -fx-background-radius: 12px;
+    -fx-alignment: CENTER;
+    -fx-font-size: 22px;
+}
+
+.record-thumb-green  { -fx-background-color: #E5F3EC; }
+.record-thumb-orange { -fx-background-color: #FDEEDD; }
+.record-thumb-blue   { -fx-background-color: #E5F1FB; }
+.record-thumb-purple { -fx-background-color: #ECEAF8; }
+
+.record-name {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #243528;
+}
+
+.record-desc {
+    -fx-font-size: 12px;
+    -fx-text-fill: #8A9A8F;
+}
+
+.record-time {
+    -fx-font-size: 12px;
+    -fx-text-fill: #8A9A8F;
+}
+
+
+/* =========================================================
+   图例
+   ========================================================= */
+
+.legend-dot {
+    -fx-min-width: 9;
+    -fx-min-height: 9;
+    -fx-max-width: 9;
+    -fx-max-height: 9;
+    -fx-background-radius: 50%;
+}
+
+.legend-dot-green   { -fx-background-color: #46B98C; }
+.legend-dot-purple  { -fx-background-color: #8E84D8; }
+.legend-dot-orange  { -fx-background-color: #F2A65A; }
+.legend-dot-teal    { -fx-background-color: #35A56B; }
+
+.legend-name {
+    -fx-font-size: 13px;
+    -fx-text-fill: #4A5A50;
+}
+
+.legend-value {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #243528;
+}
+
+
+/* =========================================================
+   甜甜圈环形图（PieChart + 中心白圆覆盖）
+   ========================================================= */
+
+.donut-pane {
+    -fx-min-width: 170;
+    -fx-min-height: 170;
+    -fx-max-width: 170;
+    -fx-max-height: 170;
+}
+
+.donut-pane-sm {
+    -fx-min-width: 88;
+    -fx-min-height: 88;
+    -fx-max-width: 88;
+    -fx-max-height: 88;
+}
+
+.chart {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+
+.chart-plot-background {
+    -fx-background-color: transparent;
+}
+
+.chart-pie {
+    -fx-border-color: #FFFFFF;
+    -fx-border-width: 2px;
+}
+
+/* 营养分布三色环 */
+.default-color0.chart-pie { -fx-pie-color: #46B98C; }
+.default-color1.chart-pie { -fx-pie-color: #8E84D8; }
+.default-color2.chart-pie { -fx-pie-color: #F2A65A; }
+
+/* 进度环（单值 + 浅灰底） */
+.progress-donut .default-color0.chart-pie { -fx-pie-color: #35A56B; }
+.progress-donut .default-color1.chart-pie { -fx-pie-color: #E8F2EB; }
+
+.donut-center {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 100;
+    -fx-min-width: 96;
+    -fx-min-height: 96;
+    -fx-max-width: 96;
+    -fx-max-height: 96;
+    -fx-alignment: CENTER;
+    -fx-spacing: 2;
+}
+
+.donut-center-sm {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 100;
+    -fx-min-width: 62;
+    -fx-min-height: 62;
+    -fx-max-width: 62;
+    -fx-max-height: 62;
+    -fx-alignment: CENTER;
+}
+
+.donut-value {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #243528;
+}
+
+.donut-value-green {
+    -fx-font-size: 26px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #35A56B;
+}
+
+.donut-label {
+    -fx-font-size: 11px;
+    -fx-text-fill: #8A9A8F;
+}
+
+
+/* =========================================================
+   柱状图 / 折线图
+   ========================================================= */
+
+.axis {
+    -fx-tick-label-fill: #9AA9A0;
+    -fx-font-size: 11px;
+}
+
+.axis {
+    -fx-tick-mark-visible: false;
+}
+
+.chart-bar {
+    -fx-background-radius: 6 6 0 0;
+    -fx-background-color: linear-gradient(to top, #8FD0AA 0%, #4CB27E 100%);
+}
+
+.chart-bar:hover {
+    -fx-background-color: #35A56B;
+}
+
+.chart-series-line {
+    -fx-stroke: #46B98C;
+    -fx-stroke-width: 2.5px;
+}
+
+.chart-line-symbol {
+    -fx-background-color: #46B98C, white;
+    -fx-background-insets: 0, 2.5;
+    -fx-background-radius: 6px;
+    -fx-padding: 4px;
+}
+
+.chart-series-line-secondary {
+    -fx-stroke: #B9A8E8;
+    -fx-stroke-width: 2px;
+    -fx-stroke-dash-array: 6 6;
+}
+
+.chart-line-symbol-secondary {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #B9A8E8;
+    -fx-border-width: 2;
+    -fx-background-radius: 50%;
+    -fx-padding: 3;
+}
+
+/* 进度趋势第二系列：体脂率（紫色虚线） */
+.default-color1.chart-series-line {
+    -fx-stroke: #B9A8E8;
+    -fx-stroke-width: 2px;
+    -fx-stroke-dash-array: 6 6;
+}
+
+.default-color1.chart-line-symbol {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #B9A8E8;
+    -fx-border-width: 2;
+    -fx-background-radius: 50%;
+    -fx-padding: 3;
+}
+
+.chart-vertical-grid-lines {
+    -fx-stroke: transparent;
+}
+
+.chart-horizontal-grid-lines {
+    -fx-stroke: #EAF2EC;
+    -fx-stroke-dash-array: 4 6;
+}
+
+
+/* =========================================================
+   进度条（健身目标页）
+   ========================================================= */
+
+.goal-progress .track {
+    -fx-background-color: #EAF2EC;
+    -fx-background-radius: 8;
+    -fx-background-insets: 0;
+}
+
+.goal-progress .bar {
+    -fx-background-color: linear-gradient(to right, #46B98C, #35A56B);
+    -fx-background-radius: 8;
+    -fx-background-insets: 0;
+}
+
+
+/* =========================================================
+   页签（数据统计时间范围）
+   ========================================================= */
+
+.tab-pill {
+    -fx-background-color: transparent;
+    -fx-text-fill: #4A5A50;
+    -fx-font-size: 13px;
+    -fx-padding: 8 20 8 20;
+    -fx-background-radius: 20;
+    -fx-border-color: transparent;
+    -fx-cursor: hand;
+}
+
+.tab-pill:hover {
+    -fx-background-color: #EAF4EE;
+}
+
+.tab-pill.active {
+    -fx-background-color: #35A56B;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-weight: bold;
+}
+
+.tab-pill:focused {
+    -fx-border-color: transparent;
+}
+
+
+/* =========================================================
+   食物卡片
+   ========================================================= */
+
+.food-card {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 14px;
+    -fx-padding: 14;
+    -fx-spacing: 10;
+    -fx-alignment: CENTER;
+    -fx-effect: dropshadow(
+            gaussian,
+            rgba(35, 90, 55, 0.08),
+            14,
+            0.20,
+            0,
+            4
+    );
+}
+
+.food-card:hover {
+    -fx-effect: dropshadow(
+            gaussian,
+            rgba(35, 90, 55, 0.22),
+            18,
+            0.25,
+            0,
+            6
+    );
+}
+
+.food-name {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #243528;
+}
+
+.food-calory {
+    -fx-font-size: 12px;
+    -fx-text-fill: #8A9A8F;
+}
+
+
+/* =========================================================
+   个人中心
+   ========================================================= */
+
+.profile-name {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #243528;
+}
+
+.profile-id {
+    -fx-font-size: 12px;
+    -fx-text-fill: #8A9A8F;
+}
+
+.profile-info-label {
+    -fx-font-size: 14px;
+    -fx-text-fill: #8A9A8F;
+}
+
+.profile-info-value {
+    -fx-font-size: 14px;
+    -fx-text-fill: #243528;
+}
+
+.profile-menu-item {
+    -fx-background-color: transparent;
+    -fx-text-fill: #243528;
+    -fx-font-size: 14px;
+    -fx-alignment: CENTER_LEFT;
+    -fx-padding: 14 6 14 6;
+    -fx-border-color: transparent transparent #F0F5F1 transparent;
+    -fx-border-width: 0 0 1 0;
+    -fx-cursor: hand;
+}
+
+.profile-menu-item:hover {
+    -fx-text-fill: #35A56B;
+}
+
+.profile-menu-item:focused {
+    -fx-border-color: transparent transparent #F0F5F1 transparent;
+}
+
+.profile-menu-caret {
+    -fx-font-size: 13px;
+    -fx-text-fill: #B7C4BB;
+}
+
+.light-separator .line {
+    -fx-border-color: #F0F5F1;
+}
+
+
+/* =========================================================
+   登录 / 注册界面
+   ========================================================= */
+
+.login-root {
+    -fx-background-color: #F3F8F4;
+}
+
+.login-shell {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 22px;
+    -fx-effect: dropshadow(gaussian, rgba(35, 90, 55, 0.16), 32, 0.18, 0, 12);
+}
+
+.login-brand {
+    -fx-background-color: linear-gradient(to bottom right, #2A7A4B 0%, #1C5232 100%);
+    -fx-background-radius: 22 0 0 22;
+}
+
+.login-brand-leaf {
+    -fx-font-size: 28px;
+}
+
+.login-brand-title {
+    -fx-font-size: 30px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #FFFFFF;
+}
+
+.login-brand-slogan {
+    -fx-font-size: 34px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #FFFFFF;
+}
+
+.login-brand-slogan-em {
+    -fx-font-size: 34px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #A8DDBD;
+}
+
+.login-brand-sub {
+    -fx-font-size: 15px;
+    -fx-text-fill: rgba(255, 255, 255, 0.75);
+    -fx-letter-spacing: 3;
+}
+
+.login-brand-foot {
+    -fx-font-size: 12px;
+    -fx-text-fill: rgba(255, 255, 255, 0.55);
+}
+
+.login-panel {
+    -fx-background-color: transparent;
+}
+
+.login-title {
+    -fx-font-size: 26px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #243528;
+}
+
+.login-subtitle {
+    -fx-font-size: 13px;
+    -fx-text-fill: #8A9A8F;
+}
+
+.form-label {
+    -fx-font-size: 13px;
+    -fx-text-fill: #4A5A50;
+    -fx-padding: 0 0 6 2;
+}
+
+.form-input {
+    -fx-background-color: #F7FAF8;
+    -fx-background-radius: 10px;
+    -fx-border-color: #E4EDE7;
+    -fx-border-radius: 10px;
+    -fx-font-size: 14px;
+    -fx-padding: 11 14 11 14;
+    -fx-text-fill: #243528;
+    -fx-prompt-text-fill: #A7B5AC;
+}
+
+.form-input:focused {
+    -fx-border-color: #35A56B;
+    -fx-background-color: #FFFFFF;
+}
+
+.form-message {
+    -fx-font-size: 12px;
+    -fx-min-height: 20;
+}
+
+.form-message-error {
+    -fx-text-fill: #D9534F;
+}
+
+.form-message-success {
+    -fx-text-fill: #2E9E63;
+}
+
+.login-submit {
+    -fx-font-size: 15px;
+    -fx-background-radius: 10px;
+    -fx-padding: 12 20 12 20;
+}
+
+.login-hint {
+    -fx-font-size: 13px;
+    -fx-text-fill: #8A9A8F;
+}
+
+.login-link {
+    -fx-font-size: 13px;
+    -fx-text-fill: #35A56B;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+
+/* =========================================================
+   通用对话框表单
+   ========================================================= */
+
+.dialog-pane {
+    -fx-background-color: #FFFFFF;
+    -fx-font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+}
+
+.dialog-pane .header-panel {
+    -fx-background-color: #FFFFFF;
+}
+
+.dialog-pane .header-panel .label {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #243528;
+}
+
+.dialog-pane .content.label {
+    -fx-font-size: 13px;
+    -fx-text-fill: #4A5A50;
+}
+
+.dialog-pane .button {
+    -fx-background-color: #35A56B;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-weight: bold;
+    -fx-background-radius: 8px;
+    -fx-padding: 8 22 8 22;
+    -fx-cursor: hand;
+}
+
+.dialog-pane .button:hover {
+    -fx-background-color: #2B8F5B;
+}
+
+.dialog-pane .button.cancel-button {
+    -fx-background-color: #FFFFFF;
+    -fx-text-fill: #35A56B;
+    -fx-border-color: #35A56B;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+}
+
+.form-grid {
+    -fx-padding: 6 4 2 4;
+}
+
+.form-grid .label {
+    -fx-font-size: 13px;
+    -fx-text-fill: #4A5A50;
+}
+
+.form-grid .text-field,
+.form-grid .password-field,
+.form-grid .combo-box {
+    -fx-background-color: #F7FAF8;
+    -fx-background-radius: 8px;
+    -fx-border-color: #E4EDE7;
+    -fx-border-radius: 8px;
+    -fx-font-size: 13px;
+    -fx-padding: 8 10 8 10;
+}
+
+.form-grid .text-field:focused,
+.form-grid .password-field:focused,
+.form-grid .combo-box:focused {
+    -fx-border-color: #35A56B;
+    -fx-background-color: #FFFFFF;
+}

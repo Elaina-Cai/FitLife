@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane styleClass="main-layout"
+            xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="com.fitlife.controller.MainController">
+
+    <!-- ================= 左侧导航栏 ================= -->
+
+    <left>
+        <VBox styleClass="sidebar"
+              spacing="6"
+              prefWidth="218"
+              minWidth="218"
+              maxWidth="218">
+
+            <!-- 品牌 Logo -->
+            <HBox styleClass="brand-box" spacing="8" alignment="CENTER_LEFT">
+                <Label text="🍃" styleClass="brand-leaf"/>
+                <Label text="FitLife" styleClass="brand-title"/>
+            </HBox>
+
+            <!-- 主导航 -->
+            <VBox spacing="4">
+                <Button fx:id="navHome" text="🏠  首页"
+                        styleClass="nav-button, active"
+                        onAction="#showHome"/>
+                <Button fx:id="navDiet" text="🍽  饮食管理"
+                        styleClass="nav-button"
+                        onAction="#showDiet"/>
+                <Button fx:id="navExercise" text="🏃  运动管理"
+                        styleClass="nav-button"
+                        onAction="#showExercise"/>
+                <Button fx:id="navGoal" text="🎯  健身目标"
+                        styleClass="nav-button"
+                        onAction="#showGoal"/>
+                <Button fx:id="navStats" text="📊  数据统计"
+                        styleClass="nav-button"
+                        onAction="#showStats"/>
+                <Button fx:id="navFood" text="🥗  食物管理"
+                        styleClass="nav-button"
+                        onAction="#showFood"/>
+                <Button fx:id="navProfile" text="👤  个人中心"
+                        styleClass="nav-button"
+                        onAction="#showProfile"/>
+            </VBox>
+
+            <Region VBox.vgrow="ALWAYS"/>
+
+            <!-- 底部 -->
+            <VBox spacing="4">
+                <Separator styleClass="sidebar-separator">
+                    <padding>
+                        <Insets top="4" bottom="8"/>
+                    </padding>
+                </Separator>
+
+                <Button fx:id="navSettings" text="⚙  设置"
+                        styleClass="nav-button"
+                        onAction="#showSettings"/>
+                <Button fx:id="navLogout" text="⏻  退出登录"
+                        styleClass="nav-button"
+                        onAction="#logout"/>
+            </VBox>
+
+        </VBox>
+    </left>
+
+
+    <!-- ================= 中央内容区域 ================= -->
+
+    <center>
+        <StackPane fx:id="contentArea" styleClass="content-area"/>
+    </center>
+
+</BorderPane>

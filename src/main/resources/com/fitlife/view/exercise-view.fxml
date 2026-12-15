@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.chart.BarChart?>
+<?import javafx.scene.chart.CategoryAxis?>
+<?import javafx.scene.chart.NumberAxis?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<ScrollPane fitToWidth="true" fitToHeight="true" styleClass="page-scroll"
+            xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="com.fitlife.controller.ExerciseController">
+
+    <VBox styleClass="page-content" spacing="16">
+
+        <!-- ========== 页头 ========== -->
+        <HBox styleClass="page-header" alignment="CENTER_LEFT" spacing="14">
+            <Label text="运动管理" styleClass="page-title"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button fx:id="dateButton" text="📅  2025-04-26  ▾" styleClass="date-pill"
+                    onAction="#chooseDate"/>
+            <Button text="＋ 记录运动" styleClass="btn-primary" onAction="#addExercise"/>
+        </HBox>
+
+        <!-- ========== 三项统计 ========== -->
+        <HBox spacing="14">
+
+            <HBox styleClass="stat-card" HBox.hgrow="ALWAYS" alignment="CENTER_LEFT" spacing="14">
+                <HBox styleClass="stat-icon-wrap, stat-icon-blue" alignment="CENTER">
+                    <Label text="🏃"/>
+                </HBox>
+                <VBox spacing="2" alignment="CENTER_LEFT">
+                    <Label text="今日运动" styleClass="stat-label"/>
+                    <HBox alignment="BOTTOM_LEFT" spacing="3">
+                        <Label fx:id="statDuration" text="45" styleClass="stat-value, stat-value-blue"/>
+                        <Label text="分钟" styleClass="stat-unit"/>
+                    </HBox>
+                    <Label fx:id="statDurationGoal" text="目标 60 分钟" styleClass="stat-extra"/>
+                </VBox>
+            </HBox>
+
+            <HBox styleClass="stat-card" HBox.hgrow="ALWAYS" alignment="CENTER_LEFT" spacing="14">
+                <HBox styleClass="stat-icon-wrap, stat-icon-orange" alignment="CENTER">
+                    <Label text="🔥"/>
+                </HBox>
+                <VBox spacing="2" alignment="CENTER_LEFT">
+                    <Label text="消耗卡路里" styleClass="stat-label"/>
+                    <HBox alignment="BOTTOM_LEFT" spacing="3">
+                        <Label fx:id="statCalories" text="350" styleClass="stat-value, stat-value-orange"/>
+                        <Label text="千卡" styleClass="stat-unit"/>
+                    </HBox>
+                    <Label text="今日累计运动消耗" styleClass="stat-extra"/>
+                </VBox>
+            </HBox>
+
+            <HBox styleClass="stat-card" HBox.hgrow="ALWAYS" alignment="CENTER_LEFT" spacing="14">
+                <HBox styleClass="stat-icon-wrap, stat-icon-green" alignment="CENTER">
+                    <Label text="📊"/>
+                </HBox>
+                <VBox spacing="2" alignment="CENTER_LEFT">
+                    <Label text="目标完成" styleClass="stat-label"/>
+                    <HBox alignment="BOTTOM_LEFT" spacing="3">
+                        <Label fx:id="statCompletion" text="68" styleClass="stat-value, stat-value-green"/>
+                        <Label text="％" styleClass="stat-unit"/>
+                    </HBox>
+                    <Label text="本周运动目标完成度" styleClass="stat-extra"/>
+                </VBox>
+            </HBox>
+        </HBox>
+
+        <!-- ========== 训练记录 + 运动趋势 ========== -->
+        <HBox spacing="14" VBox.vgrow="ALWAYS">
+
+            <VBox styleClass="card" spacing="10" HBox.hgrow="ALWAYS" prefWidth="0">
+                <HBox spacing="22" alignment="CENTER_LEFT">
+                    <Label text="训练记录" styleClass="card-title"/>
+                    <Label text="运动推荐" styleClass="card-link"/>
+                </HBox>
+
+                <VBox fx:id="recordList" spacing="4" VBox.vgrow="ALWAYS"/>
+
+                <Label text="坚持运动，遇见更好的自己 🌿"
+                       styleClass="card-subtitle"/>
+            </VBox>
+
+            <VBox styleClass="card" spacing="10" HBox.hgrow="ALWAYS" prefWidth="0">
+                <HBox alignment="CENTER_LEFT">
+                    <Label text="运动趋势" styleClass="card-title"/>
+                </HBox>
+
+                <BarChart fx:id="weeklyBar" legendVisible="false"
+                          horizontalGridLinesVisible="false"
+                          verticalGridLinesVisible="false"
+                          VBox.vgrow="ALWAYS"
+                          minHeight="240" prefHeight="270">
+                    <xAxis>
+                        <CategoryAxis side="BOTTOM" tickMarkVisible="false"/>
+                    </xAxis>
+                    <yAxis>
+                        <NumberAxis side="LEFT" upperBound="90" lowerBound="0"
+                                    tickUnit="30" minorTickVisible="false"
+                                    tickMarkVisible="false" autoRanging="false"/>
+                    </yAxis>
+                </BarChart>
+            </VBox>
+        </HBox>
+
+    </VBox>
+</ScrollPane>

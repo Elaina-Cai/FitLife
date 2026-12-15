@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<StackPane styleClass="login-root"
+           xmlns="http://javafx.com/javafx"
+           xmlns:fx="http://javafx.com/fxml"
+           fx:controller="com.fitlife.controller.LoginController">
+
+    <HBox styleClass="login-shell" maxWidth="980" maxHeight="620" alignment="CENTER">
+
+        <!-- ========== 左侧品牌区 ========== -->
+        <VBox styleClass="login-brand" HBox.hgrow="ALWAYS" minWidth="420">
+            <padding>
+                <Insets top="44" right="44" bottom="40" left="44"/>
+            </padding>
+
+            <HBox spacing="10" alignment="CENTER_LEFT">
+                <Label text="🍃" styleClass="login-brand-leaf"/>
+                <Label text="FitLife" styleClass="login-brand-title"/>
+            </HBox>
+
+            <Region VBox.vgrow="ALWAYS"/>
+
+            <Label text="更健康的你" styleClass="login-brand-slogan"/>
+            <Label text="从 FitLife 开始" styleClass="login-brand-slogan-em"/>
+            <Label text="记录 · 坚持 · 成长" styleClass="login-brand-sub">
+                <padding>
+                    <Insets top="12"/>
+                </padding>
+            </Label>
+
+            <Region VBox.vgrow="ALWAYS"/>
+
+            <Label text="大学生健身打卡与饮食记录管理系统"
+                   styleClass="login-brand-foot"/>
+        </VBox>
+
+        <!-- ========== 右侧表单区 ========== -->
+        <VBox styleClass="login-panel" minWidth="420" maxWidth="460" alignment="CENTER_LEFT">
+            <padding>
+                <Insets top="48" right="52" bottom="40" left="52"/>
+            </padding>
+
+            <Label fx:id="formTitle" text="欢迎回来" styleClass="login-title"/>
+            <Label fx:id="formSubtitle" text="登录你的 FitLife 账号" styleClass="login-subtitle">
+                <padding>
+                    <Insets top="6" bottom="22"/>
+                </padding>
+            </Label>
+
+            <Label text="用户名" styleClass="form-label"/>
+            <TextField fx:id="usernameField" promptText="请输入用户名" styleClass="form-input"/>
+
+            <Label fx:id="nicknameLabel" text="昵称" styleClass="form-label"
+                   visible="false" managed="false">
+                <padding>
+                    <Insets top="14"/>
+                </padding>
+            </Label>
+            <TextField fx:id="nicknameField" promptText="请输入昵称（选填）" styleClass="form-input"
+                        visible="false" managed="false"/>
+
+            <Label text="密码" styleClass="form-label">
+                <padding>
+                    <Insets top="14"/>
+                </padding>
+            </Label>
+            <PasswordField fx:id="passwordField" promptText="请输入密码" styleClass="form-input"/>
+
+            <Label fx:id="confirmLabel" text="确认密码" styleClass="form-label"
+                   visible="false" managed="false">
+                <padding>
+                    <Insets top="14"/>
+                </padding>
+            </Label>
+            <PasswordField fx:id="confirmField" promptText="请再次输入密码" styleClass="form-input"
+                           visible="false" managed="false"/>
+
+            <Label fx:id="messageLabel" styleClass="form-message" wrapText="true">
+                <padding>
+                    <Insets top="10"/>
+                </padding>
+            </Label>
+
+            <Button fx:id="submitButton" text="登 录" styleClass="btn-primary, login-submit"
+                    maxWidth="Infinity" onAction="#handleSubmit">
+                <padding>
+                    <Insets top="12" bottom="12"/>
+                </padding>
+            </Button>
+
+            <HBox alignment="CENTER" spacing="6" maxWidth="Infinity">
+                <padding>
+                    <Insets top="18"/>
+                </padding>
+                <Label fx:id="switchHint" text="还没有账号？" styleClass="login-hint"/>
+                <Label fx:id="switchLink" text="立即注册" styleClass="login-link"
+                       onMouseClicked="#toggleMode"/>
+            </HBox>
+        </VBox>
+    </HBox>
+</StackPane>

@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<ScrollPane fitToWidth="true" fitToHeight="true" styleClass="page-scroll"
+            xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="com.fitlife.controller.ProfileController">
+
+    <VBox styleClass="page-content" spacing="16">
+
+        <!-- ========== 页头 ========== -->
+        <HBox styleClass="page-header" alignment="CENTER_LEFT" spacing="14">
+            <Label text="个人中心" styleClass="page-title"/>
+        </HBox>
+
+        <HBox spacing="14" VBox.vgrow="ALWAYS">
+
+            <!-- 用户信息卡 -->
+            <VBox styleClass="card" spacing="12" minWidth="320" maxWidth="400">
+                <HBox alignment="CENTER_LEFT" spacing="14">
+                    <padding>
+                        <Insets top="10" bottom="6"/>
+                    </padding>
+                    <ImageView fx:id="profileAvatar" fitWidth="76" fitHeight="76"/>
+                    <VBox spacing="4" HBox.hgrow="ALWAYS">
+                        <Label fx:id="profileName" text="Elaina" styleClass="profile-name"/>
+                        <Label fx:id="profileId" text="ID: FL20250426" styleClass="profile-id"/>
+                    </VBox>
+                    <Button text="编辑资料" styleClass="btn-primary" onAction="#editProfile"/>
+                </HBox>
+
+                <Region VBox.vgrow="ALWAYS"/>
+            </VBox>
+
+            <!-- 资料与菜单卡 -->
+            <VBox styleClass="card" spacing="6" HBox.hgrow="ALWAYS" prefWidth="0">
+
+                <VBox spacing="2">
+                    <HBox alignment="CENTER_LEFT" spacing="10">
+                        <padding>
+                            <Insets top="12" bottom="12"/>
+                        </padding>
+                        <Label text="身高" styleClass="profile-info-label"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="heightValue" text="165 cm" styleClass="profile-info-value"/>
+                    </HBox>
+                    <Separator styleClass="light-separator"/>
+                    <HBox alignment="CENTER_LEFT" spacing="10">
+                        <padding>
+                            <Insets top="12" bottom="12"/>
+                        </padding>
+                        <Label text="体重" styleClass="profile-info-label"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="weightValue" text="52.5 kg" styleClass="profile-info-value"/>
+                    </HBox>
+                    <Separator styleClass="light-separator"/>
+                    <HBox alignment="CENTER_LEFT" spacing="10">
+                        <padding>
+                            <Insets top="12" bottom="12"/>
+                        </padding>
+                        <Label text="年龄" styleClass="profile-info-label"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="ageValue" text="20 岁" styleClass="profile-info-value"/>
+                    </HBox>
+                    <Separator styleClass="light-separator"/>
+                    <HBox alignment="CENTER_LEFT" spacing="10">
+                        <padding>
+                            <Insets top="12" bottom="12"/>
+                        </padding>
+                        <Label text="性别" styleClass="profile-info-label"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="genderValue" text="女" styleClass="profile-info-value"/>
+                    </HBox>
+                    <Separator styleClass="light-separator"/>
+                </VBox>
+
+                <HBox styleClass="profile-menu-item" alignment="CENTER_LEFT"
+                      onMouseClicked="#changePassword">
+                    <Label text="🔒  修改密码" styleClass="legend-name"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label text="›" styleClass="profile-menu-caret"/>
+                </HBox>
+                <HBox styleClass="profile-menu-item" alignment="CENTER_LEFT"
+                      onMouseClicked="#about">
+                    <Label text="ⓘ  关于 FitLife" styleClass="legend-name"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label text="›" styleClass="profile-menu-caret"/>
+                </HBox>
+                <HBox styleClass="profile-menu-item" alignment="CENTER_LEFT"
+                      onMouseClicked="#logout">
+                    <Label text="⏻  退出登录" styleClass="legend-name"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label text="›" styleClass="profile-menu-caret"/>
+                </HBox>
+            </VBox>
+        </HBox>
+
+    </VBox>
+</ScrollPane>

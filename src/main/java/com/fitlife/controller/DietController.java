@@ -1,0 +1,379 @@
+package com.fitlife.controller;
+
+import com.fitlife.dao.FoodDAO;
+import com.fitlife.entity.DailyNutritionSummary;
+import com.fitlife.entity.DietRecord;
+import com.fitlife.entity.FitnessGoal;
+import com.fitlife.entity.Food;
+import com.fitlife.service.DietService;
+import com.fitlife.service.FitnessGoalService;
+import javafx.collections.FXCollections;
+import javafx.fxml.FXML;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.chart.PieChart;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.DatePicker;
+import javafx.scene.control.Dialog;
+import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.VBox;
+import javafx.util.StringConverter;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * 饮食管理页控制器：读取当日饮食记录与营养汇总，支持添加记录和切换日期。
+ */
+public class DietController {
+
+    @FXML
+    private Button dateButton;
+
+    @FXML
+    private Label statCalories;
+
+    @FXML
+    private Label statCaloriesGoal;
+
+    @FXML
+    private Label statCompletion;
+
+    @FXML
+    private PieChart completionPie;
+
+    @FXML
+    private PieChart dietPie;
+
+    @FXML
+    private Label nutritionCenterValue;
+
+    @FXML
+    private Label carbPct;
+
+    @FXML
+    private Label proteinPct;
+
+    @FXML
+    private Label fatPct;
+
+    @FXML
+    private VBox recordList;
+
+    private final DietService dietService = new DietService();
+    private final FitnessGoalService goalService = new FitnessGoalService();
+    private final FoodDAO foodDAO = new FoodDAO();
+
+    private LocalDate selectedDate = LocalDate.now();
+
+    @FXML
+    private void initialize() {
+        completionPie.getStyleClass().add("progress-donut");
+        updateDateButton();
+        refresh();
+    }
+
+    private void updateDateButton() {
+        dateButton.setText("📅  "
+                + selectedDate.format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))
+                + "  ▾");
+    }
+
+    private void refresh() {
+        long userId = UiSession.getUserId();
+
+        BigDecimal calories = BigDecimal.ZERO;
+        DailyNutritionSummary summary = null;
+        FitnessGoal goal = null;
+        List<DietRecord> records = Collections.emptyList();
+
+        try {
+            calories = dietService.getDailyCalories(userId, selectedDate);
+            summary = dietService.getDailySummary(userId, selectedDate);
+            goal = goalService.getGoal(userId);
+            records = dietService.getByDate(userId, selectedDate);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        // 统计卡：今日摄入 / 目标摄入 / 完成度
+        boolean hasDiet = calories != null && calories.compareTo(BigDecimal.ZERO) > 0;
+        int caloriesShown = hasDiet ? calories.intValue() : 1280;
+        int caloriesGoalShown = 2000;
+        if (goal != null && goal.getDailyCaloriesGoal() != null
+                && goal.getDailyCaloriesGoal().compareTo(BigDecimal.ZERO) > 0) {
+            caloriesGoalShown = goal.getDailyCaloriesGoal().intValue();
+        }
+
+        int completion = (int) Math.round(caloriesShown * 100.0 / caloriesGoalShown);
+        completion = Math.max(0, Math.min(100, completion));
+
+        statCalories.setText(String.valueOf(caloriesShown));
+        statCaloriesGoal.setText(String.valueOf(caloriesGoalShown));
+        statCompletion.setText(String.valueOf(completion));
+        nutritionCenterValue.setText(String.valueOf(caloriesShown));
+
+        completionPie.setData(FXCollections.observableArrayList(
+                new PieChart.Data("已完成", Math.max(1, completion)),
+                new PieChart.Data("剩余", Math.max(1, 100 - completion))
+        ));
+
+        // 营养比例（按供能比换算；无数据用示例值）
+        int carb = 52;
+        int protein = 28;
+        int fat = 20;
+        if (summary != null) {
+            double c = summary.getTotalCarbohydrate().doubleValue() * 4;
+            double p = summary.getTotalProtein().doubleValue() * 4;
+            double f = summary.getTotalFat().doubleValue() * 9;
+            double total = c + p + f;
+            if (total > 0) {
+                carb = (int) Math.round(c / total * 100);
+                protein = (int) Math.round(p / total * 100);
+                fat = Math.max(0, 100 - carb - protein);
+            }
+        }
+        carbPct.setText(carb + "%");
+        proteinPct.setText(protein + "%");
+        fatPct.setText(fat + "%");
+
+        dietPie.setData(FXCollections.observableArrayList(
+                new PieChart.Data("碳水", carb),
+                new PieChart.Data("蛋白质", protein),
+                new PieChart.Data("脂肪", fat)
+        ));
+
+        fillRecords(records);
+    }
+
+    private void fillRecords(List<DietRecord> records) {
+        recordList.getChildren().clear();
+
+        // 无记录时展示示例数据
+        if (records == null || records.isEmpty()) {
+            recordList.getChildren().add(buildRow("燕麦粥",
+                    "300 千卡 · 碳水 50g · 蛋白质 10g", "08:00", "food-oatmeal.png"));
+            recordList.getChildren().add(buildRow("鸡胸肉沙拉",
+                    "450 千卡 · 碳水 20g · 蛋白质 40g", "12:30", "food-chicken.png"));
+            recordList.getChildren().add(buildRow("酸奶 + 蓝莓",
+                    "200 千卡 · 碳水 15g · 蛋白质 8g", "16:00", "food-milk.png"));
+            return;
+        }
+
+        for (DietRecord record : records) {
+            String foodName = "食物";
+            try {
+                Food food = foodDAO.findById(record.getFoodId());
+                if (food != null) {
+                    foodName = food.getFoodName();
+                }
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+
+            String desc = record.getCalories().intValue() + " 千卡 · 碳水 "
+                    + strip(record.getCarbohydrate()) + "g · 蛋白质 "
+                    + strip(record.getProtein()) + "g";
+
+            recordList.getChildren().add(buildRow(foodName, desc,
+                    timeFor(record.getMealType()), UiUtil.foodImage(foodName)));
+        }
+    }
+
+    private HBox buildRow(String name, String desc, String time, String imageFile) {
+        HBox row = new HBox();
+        row.getStyleClass().add("record-item");
+        row.setAlignment(Pos.CENTER_LEFT);
+        row.setSpacing(12);
+
+        if (imageFile != null) {
+            ImageView imageView = new ImageView();
+            imageView.setFitWidth(52);
+            imageView.setFitHeight(52);
+            UiUtil.setRounded(imageView, imageFile, 12);
+            row.getChildren().add(imageView);
+        } else {
+            Label icon = new Label("🍽");
+            icon.getStyleClass().addAll("record-thumb", "record-thumb-green");
+            row.getChildren().add(icon);
+        }
+
+        VBox texts = new VBox(4);
+        texts.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(texts, Priority.ALWAYS);
+
+        Label nameLabel = new Label(name);
+        nameLabel.getStyleClass().add("record-name");
+
+        Label descLabel = new Label(desc);
+        descLabel.getStyleClass().add("record-desc");
+
+        texts.getChildren().addAll(nameLabel, descLabel);
+
+        Label timeLabel = new Label(time);
+        timeLabel.getStyleClass().add("record-time");
+
+        row.getChildren().addAll(texts, timeLabel);
+        return row;
+    }
+
+    private String strip(BigDecimal value) {
+        if (value == null) {
+            return "0";
+        }
+        return value.stripTrailingZeros().toPlainString();
+    }
+
+    private String timeFor(String mealType) {
+        if (mealType == null) {
+            return "";
+        }
+        switch (mealType) {
+            case "早餐":
+                return "08:00";
+            case "午餐":
+                return "12:30";
+            case "晚餐":
+                return "18:00";
+            case "加餐":
+                return "16:00";
+            default:
+                return "";
+        }
+    }
+
+    @FXML
+    private void chooseDate() {
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("选择日期");
+        dialog.setHeaderText("选择要查看的日期");
+        UiUtil.styleDialog(dialog);
+
+        DatePicker picker = new DatePicker(selectedDate);
+        VBox box = new VBox(picker);
+        box.setPadding(new Insets(14));
+        dialog.getDialogPane().setContent(box);
+
+        ButtonType okType = new ButtonType("确定", ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().addAll(
+                okType, new ButtonType("取消", ButtonBar.ButtonData.CANCEL_CLOSE));
+
+        dialog.showAndWait().ifPresent(result -> {
+            if (result == okType && picker.getValue() != null) {
+                selectedDate = picker.getValue();
+                updateDateButton();
+                refresh();
+            }
+        });
+    }
+
+    @FXML
+    private void addDiet() {
+        List<Food> foods;
+        try {
+            foods = foodDAO.findAll();
+        } catch (Exception e) {
+            e.printStackTrace();
+            showAlert("读取食物列表失败，请检查数据库连接！");
+            return;
+        }
+
+        if (foods.isEmpty()) {
+            showAlert("没有可选的食物，请先在食物管理中添加食物！");
+            return;
+        }
+
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("添加饮食记录");
+        dialog.setHeaderText("选择食物并填写食用重量");
+        UiUtil.styleDialog(dialog);
+
+        ComboBox<Food> foodBox = new ComboBox<>(FXCollections.observableArrayList(foods));
+        foodBox.setPromptText("请选择食物");
+        foodBox.setMaxWidth(Double.MAX_VALUE);
+        foodBox.setConverter(new StringConverter<Food>() {
+            @Override
+            public String toString(Food food) {
+                return food == null ? "" : food.getFoodName();
+            }
+
+            @Override
+            public Food fromString(String text) {
+                return null;
+            }
+        });
+
+        ComboBox<String> mealBox = new ComboBox<>(
+                FXCollections.observableArrayList("早餐", "午餐", "晚餐", "加餐"));
+        mealBox.setValue("早餐");
+        mealBox.setMaxWidth(Double.MAX_VALUE);
+
+        TextField weightField = new TextField("100");
+        weightField.setPromptText("克");
+
+        GridPane grid = new GridPane();
+        grid.getStyleClass().add("form-grid");
+        grid.setHgap(12);
+        grid.setVgap(10);
+        grid.addRow(0, new Label("食物"), foodBox);
+        grid.addRow(1, new Label("餐次"), mealBox);
+        grid.addRow(2, new Label("重量（克）"), weightField);
+
+        dialog.getDialogPane().setContent(grid);
+        ButtonType okType = new ButtonType("保存", ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().addAll(
+                okType, new ButtonType("取消", ButtonBar.ButtonData.CANCEL_CLOSE));
+
+        dialog.showAndWait().ifPresent(result -> {
+            if (result != okType) {
+                return;
+            }
+
+            Food food = foodBox.getValue();
+            if (food == null) {
+                showAlert("请选择食物！");
+                return;
+            }
+
+            try {
+                BigDecimal weight = new BigDecimal(weightField.getText().trim());
+                dietService.addDietRecord(
+                        UiSession.getUserId(),
+                        food.getId(),
+                        mealBox.getValue(),
+                        weight,
+                        selectedDate
+                );
+                refresh();
+            } catch (NumberFormatException e) {
+                showAlert("重量请输入数字！");
+            } catch (IllegalArgumentException e) {
+                showAlert(e.getMessage());
+            } catch (Exception e) {
+                showAlert("添加失败，请检查数据库连接！");
+                e.printStackTrace();
+            }
+        });
+    }
+
+    private void showAlert(String message) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle("提示");
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        UiUtil.styleDialog(alert);
+        alert.showAndWait();
+    }
+}

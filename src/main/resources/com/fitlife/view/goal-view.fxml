@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.chart.CategoryAxis?>
+<?import javafx.scene.chart.LineChart?>
+<?import javafx.scene.chart.NumberAxis?>
+<?import javafx.scene.chart.PieChart?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ProgressBar?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.SVGPath?>
+
+<ScrollPane fitToWidth="true" fitToHeight="true" styleClass="page-scroll"
+            xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="com.fitlife.controller.GoalController">
+
+    <VBox styleClass="page-content" spacing="16">
+
+        <!-- ========== 页头 ========== -->
+        <HBox styleClass="page-header" alignment="CENTER_LEFT" spacing="14">
+            <Label text="健身目标" styleClass="page-title"/>
+        </HBox>
+
+        <!-- ========== 目标总览三卡 ========== -->
+        <HBox spacing="14">
+
+            <!-- 完成度环形 -->
+            <VBox styleClass="card" alignment="CENTER" spacing="8" minWidth="250" maxWidth="270">
+                <StackPane styleClass="donut-pane">
+                    <PieChart fx:id="goalPie" legendVisible="false"
+                              labelsVisible="false" startAngle="90"
+                              prefWidth="170" prefHeight="170"/>
+                    <VBox styleClass="donut-center">
+                        <Label fx:id="progressPct" text="68%" styleClass="donut-value-green"/>
+                    </VBox>
+                </StackPane>
+                <Label text="当前进度" styleClass="card-subtitle"/>
+                <HBox alignment="CENTER" spacing="2">
+                    <Label fx:id="progressDays" text="4" styleClass="stat-value, stat-value-green"/>
+                    <Label fx:id="progressGoalDays" text="/ 7 天" styleClass="stat-unit"/>
+                </HBox>
+            </VBox>
+
+            <!-- 我的目标 -->
+            <VBox styleClass="card" spacing="12" HBox.hgrow="ALWAYS" prefWidth="0">
+                <HBox spacing="12" alignment="CENTER_LEFT">
+                    <SVGPath content="M12 2 A10 10 0 1 0 12 22 A10 10 0 1 0 12 2 Z M12 6 A6 6 0 1 1 12 18 A6 6 0 1 1 12 6 Z M12 10 A2 2 0 1 1 12 14 A2 2 0 1 1 12 10 Z"
+                             fill="#E8734A" fillRule="EVEN_ODD" scaleX="1.15" scaleY="1.15"/>
+                    <VBox spacing="2">
+                        <Label text="我的目标" styleClass="card-subtitle"/>
+                        <Label text="减脂塑形" style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #243528;"/>
+                    </VBox>
+                </HBox>
+
+                <HBox spacing="8" alignment="CENTER_LEFT">
+                    <Label text="目标周期" styleClass="record-desc"/>
+                    <Label text="2025.04.01  -  2025.06.30"
+                           style="-fx-font-size: 13px; -fx-text-fill: #4A5A50;"/>
+                </HBox>
+
+                <Region VBox.vgrow="ALWAYS"/>
+
+                <VBox spacing="6">
+                    <HBox alignment="CENTER_LEFT">
+                        <Label text="已完成" styleClass="card-subtitle"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="progressPct2" text="68%"
+                               style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #35A56B;"/>
+                    </HBox>
+                    <ProgressBar fx:id="goalProgress" progress="0.68" maxWidth="Infinity" minHeight="10"
+                                 styleClass="goal-progress"/>
+                </VBox>
+            </VBox>
+
+            <!-- 目标详情 -->
+            <VBox styleClass="card" spacing="14" minWidth="300" maxWidth="330">
+                <HBox alignment="CENTER_LEFT">
+                    <Label text="目标详情" styleClass="card-title"/>
+                </HBox>
+
+                <VBox spacing="16">
+                    <HBox spacing="10" alignment="CENTER_LEFT">
+                        <Label text="✔" style="-fx-font-size: 14px; -fx-text-fill: #35A56B; -fx-font-weight: bold;"/>
+                        <Label fx:id="weeklyRule" text="每周运动 ≥ 4 次" styleClass="legend-name"/>
+                    </HBox>
+                    <HBox spacing="10" alignment="CENTER_LEFT">
+                        <Label text="✔" style="-fx-font-size: 14px; -fx-text-fill: #35A56B; -fx-font-weight: bold;"/>
+                        <Label text="每日摄入热量合理" styleClass="legend-name"/>
+                    </HBox>
+                    <HBox spacing="10" alignment="CENTER_LEFT">
+                        <Label text="✔" style="-fx-font-size: 14px; -fx-text-fill: #35A56B; -fx-font-weight: bold;"/>
+                        <Label text="体重下降 2-4 kg" styleClass="legend-name"/>
+                    </HBox>
+                </VBox>
+
+                <Region VBox.vgrow="ALWAYS"/>
+
+                <HBox alignment="CENTER">
+                    <Button text="修改目标" styleClass="btn-outline" onAction="#editGoal"/>
+                </HBox>
+            </VBox>
+        </HBox>
+
+        <!-- ========== 进度趋势 ========== -->
+        <VBox styleClass="card" spacing="10" VBox.vgrow="ALWAYS">
+            <HBox alignment="CENTER_LEFT">
+                <Label text="进度趋势" styleClass="card-title"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <HBox spacing="18" alignment="CENTER_RIGHT">
+                    <HBox spacing="6" alignment="CENTER">
+                        <HBox styleClass="legend-dot, legend-dot-teal"/>
+                        <Label text="体重（kg）" styleClass="legend-name"/>
+                    </HBox>
+                    <HBox spacing="6" alignment="CENTER">
+                        <HBox styleClass="legend-dot, legend-dot-purple"/>
+                        <Label text="体脂率（%）" styleClass="legend-name"/>
+                    </HBox>
+                </HBox>
+            </HBox>
+
+            <LineChart fx:id="trendLine" legendVisible="false"
+                       horizontalGridLinesVisible="true"
+                       verticalGridLinesVisible="false"
+                       createSymbols="true"
+                       VBox.vgrow="ALWAYS"
+                       minHeight="230" prefHeight="260">
+                <xAxis>
+                    <CategoryAxis side="BOTTOM" tickMarkVisible="false"/>
+                </xAxis>
+                <yAxis>
+                    <NumberAxis side="LEFT" lowerBound="50" upperBound="60"
+                                tickUnit="5" minorTickVisible="false"
+                                tickMarkVisible="false" autoRanging="false"/>
+                </yAxis>
+            </LineChart>
+        </VBox>
+
+    </VBox>
+</ScrollPane>

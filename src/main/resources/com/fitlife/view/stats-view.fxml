@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.chart.CategoryAxis?>
+<?import javafx.scene.chart.LineChart?>
+<?import javafx.scene.chart.NumberAxis?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<ScrollPane fitToWidth="true" fitToHeight="true" styleClass="page-scroll"
+            xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="com.fitlife.controller.StatsController">
+
+    <VBox styleClass="page-content" spacing="16">
+
+        <!-- ========== 页头 ========== -->
+        <HBox styleClass="page-header" alignment="CENTER_LEFT" spacing="14">
+            <Label text="数据统计" styleClass="page-title"/>
+        </HBox>
+
+        <!-- ========== 趋势卡 ========== -->
+        <VBox styleClass="card" spacing="12" VBox.vgrow="ALWAYS">
+
+            <HBox alignment="CENTER_LEFT" spacing="12">
+                <Button fx:id="tabWeek" text="近一周" styleClass="tab-pill, active"
+                        onAction="#showWeek"/>
+                <Button fx:id="tabMonth" text="近一月" styleClass="tab-pill"
+                        onAction="#showMonth"/>
+                <Button fx:id="tabQuarter" text="近三月" styleClass="tab-pill"
+                        onAction="#showQuarter"/>
+                <Button fx:id="tabCustom" text="自定义" styleClass="tab-pill"
+                        onAction="#showCustom"/>
+            </HBox>
+
+            <HBox alignment="CENTER_LEFT">
+                <Label text="体重变化（kg）" styleClass="card-title"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <HBox spacing="6" alignment="CENTER">
+                    <HBox styleClass="legend-dot, legend-dot-teal"/>
+                    <Label text="体重（kg）" styleClass="legend-name"/>
+                </HBox>
+            </HBox>
+
+            <LineChart fx:id="weightLine" legendVisible="false"
+                       horizontalGridLinesVisible="true"
+                       verticalGridLinesVisible="false"
+                       VBox.vgrow="ALWAYS"
+                       minHeight="300" prefHeight="330">
+                <xAxis>
+                    <CategoryAxis fx:id="xAxis" side="BOTTOM" tickMarkVisible="false"/>
+                </xAxis>
+                <yAxis>
+                    <NumberAxis fx:id="yAxis" side="LEFT" lowerBound="50" upperBound="55"
+                                tickUnit="1" minorTickVisible="false"
+                                tickMarkVisible="false" forceZeroInRange="false"
+                                autoRanging="false"/>
+                </yAxis>
+            </LineChart>
+        </VBox>
+
+    </VBox>
+</ScrollPane>
