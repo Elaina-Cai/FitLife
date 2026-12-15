@@ -1,0 +1,245 @@
+
+package com.fitlife.service;
+
+import com.fitlife.dao.DietDAO;
+import com.fitlife.dao.FoodDAO;
+import com.fitlife.entity.DailyNutritionSummary;
+import com.fitlife.entity.DietRecord;
+import com.fitlife.entity.Food;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.sql.SQLException;
+import java.util.List;
+
+public class DietService {
+
+    private FoodDAO foodDAO = new FoodDAO();
+    private DietDAO dietDAO = new DietDAO();
+
+    // 根据食物重量计算营养数据
+    public DietRecord calculateNutrition(Food food, BigDecimal weight) {
+
+        // 计算比例：食用重量 / 100
+        BigDecimal ratio = weight.divide(
+                new BigDecimal("100"), 4, RoundingMode.HALF_UP
+        );
+
+        // 创建饮食记录对象
+        DietRecord record = new DietRecord();
+
+        // 设置食物 ID 和食用重量
+        record.setFoodId(food.getId());
+        record.setFoodWeight(weight);
+
+        // 计算热量
+        record.setCalories(
+                food.getCalories().multiply(ratio)
+        );
+
+        // 计算蛋白质
+        record.setProtein(
+                food.getProtein().multiply(ratio)
+        );
+
+        // 计算碳水化合物
+        record.setCarbohydrate(
+                food.getCarbohydrate().multiply(ratio)
+        );
+
+        // 计算脂肪
+        record.setFat(
+                food.getFat().multiply(ratio)
+        );
+
+        return record;
+    }
+
+    // 新增饮食记录（传入记录对象，自动计算营养数据后保存）
+    public boolean addDiet(DietRecord record) throws SQLException {
+
+        if (record == null) {
+            throw new IllegalArgumentException("饮食记录不能为空！");
+        }
+
+        // 检查用户 ID
+        if (record.getUserId() == null || record.getUserId() <= 0) {
+            throw new IllegalArgumentException("用户 ID 不合法！");
+        }
+
+        // 检查食物 ID
+        if (record.getFoodId() == null || record.getFoodId() <= 0) {
+            throw new IllegalArgumentException("食物 ID 不合法！");
+        }
+
+        // 检查用餐类型
+        if (record.getMealType() == null || record.getMealType().trim().isEmpty()) {
+            throw new IllegalArgumentException("用餐类型不能为空！");
+        }
+
+        // 检查食用重量
+        if (record.getFoodWeight() == null
+                || record.getFoodWeight().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("食用重量必须大于 0！");
+        }
+
+        // 检查日期
+        if (record.getRecordDate() == null) {
+            throw new IllegalArgumentException("饮食记录日期不能为空！");
+        }
+
+        // 根据食物 ID 查询食物信息
+        Food food = foodDAO.findById(record.getFoodId());
+
+        if (food == null) {
+            throw new IllegalArgumentException("没有找到对应的食物！");
+        }
+
+        // 自动计算营养数据
+        DietRecord calculated = calculateNutrition(food, record.getFoodWeight());
+
+        // 设置其他记录信息
+        calculated.setUserId(record.getUserId());
+        calculated.setMealType(record.getMealType());
+        calculated.setRecordDate(record.getRecordDate());
+
+        // 保存到数据库
+        return dietDAO.insert(calculated);
+    }
+
+    // 新增饮食记录（按字段传参的便捷方式）
+    public boolean addDietRecord(
+            Long userId,
+            Long foodId,
+            String mealType,
+            BigDecimal weight,
+            java.time.LocalDate recordDate
+    ) throws SQLException {
+
+        DietRecord record = new DietRecord();
+        record.setUserId(userId);
+        record.setFoodId(foodId);
+        record.setMealType(mealType);
+        record.setFoodWeight(weight);
+        record.setRecordDate(recordDate);
+
+        return addDiet(record);
+    }
+
+    // 查询用户的全部饮食记录
+    public List<DietRecord> getAll(Long userId) throws SQLException {
+
+        if (userId == null || userId <= 0) {
+            throw new IllegalArgumentException("用户 ID 不合法！");
+        }
+
+        return dietDAO.findByUserId(userId);
+    }
+
+    // 查询用户某一天的饮食记录
+    public List<DietRecord> getByDate(
+            Long userId,
+            java.time.LocalDate recordDate
+    ) throws SQLException {
+
+        if (userId == null || userId <= 0) {
+            throw new IllegalArgumentException("用户 ID 不合法！");
+        }
+
+        if (recordDate == null) {
+            throw new IllegalArgumentException("查询日期不能为空！");
+        }
+
+        return dietDAO.findByUserIdAndDate(userId, recordDate);
+    }
+
+    // 修改饮食记录（会根据新的食物和重量重新计算营养数据）
+    public boolean update(
+            Long id,
+            Long userId,
+            Long foodId,
+            String mealType,
+            BigDecimal weight,
+            java.time.LocalDate recordDate
+    ) throws SQLException {
+
+        if (id == null || id <= 0) {
+            throw new IllegalArgumentException("记录 ID 不合法！");
+        }
+
+        if (userId == null || userId <= 0) {
+            throw new IllegalArgumentException("用户 ID 不合法！");
+        }
+
+        if (foodId == null || foodId <= 0) {
+            throw new IllegalArgumentException("食物 ID 不合法！");
+        }
+
+        if (mealType == null || mealType.trim().isEmpty()) {
+            throw new IllegalArgumentException("用餐类型不能为空！");
+        }
+
+        if (weight == null || weight.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("食用重量必须大于 0！");
+        }
+
+        if (recordDate == null) {
+            throw new IllegalArgumentException("饮食记录日期不能为空！");
+        }
+
+        Food food = foodDAO.findById(foodId);
+
+        if (food == null) {
+            throw new IllegalArgumentException("没有找到对应的食物！");
+        }
+
+        DietRecord record = calculateNutrition(food, weight);
+        record.setId(id);
+        record.setUserId(userId);
+        record.setMealType(mealType);
+        record.setRecordDate(recordDate);
+
+        return dietDAO.update(record);
+    }
+
+    // 删除饮食记录（只能删除自己的记录）
+    public boolean delete(Long id, Long userId) throws SQLException {
+
+        if (id == null || id <= 0) {
+            throw new IllegalArgumentException("记录 ID 不合法！");
+        }
+
+        if (userId == null || userId <= 0) {
+            throw new IllegalArgumentException("用户 ID 不合法！");
+        }
+
+        return dietDAO.deleteByIdAndUserId(id, userId);
+    }
+
+    // 统计用户某一天摄入的总热量、蛋白质、碳水化合物和脂肪
+    public DailyNutritionSummary getDailySummary(
+            Long userId,
+            java.time.LocalDate recordDate
+    ) throws SQLException {
+
+        if (userId == null || userId <= 0) {
+            throw new IllegalArgumentException("用户 ID 不合法！");
+        }
+
+        if (recordDate == null) {
+            throw new IllegalArgumentException("统计日期不能为空！");
+        }
+
+        return dietDAO.sumByUserIdAndDate(userId, recordDate);
+    }
+
+    // 统计用户某一天摄入的总热量（千卡）
+    public BigDecimal getDailyCalories(
+            Long userId,
+            java.time.LocalDate recordDate
+    ) throws SQLException {
+
+        return getDailySummary(userId, recordDate).getTotalCalories();
+    }
+
+}
