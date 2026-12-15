@@ -85,13 +85,18 @@
 
             <VBox styleClass="card" spacing="10" HBox.hgrow="ALWAYS" prefWidth="0">
                 <HBox spacing="6" alignment="CENTER_LEFT">
-                    <Button text="训练记录" styleClass="tab-chip, active" focusTraversable="false"/>
-                    <Button text="运动推荐" styleClass="tab-chip" focusTraversable="false"/>
+                    <Button fx:id="tabRecords" text="训练记录" styleClass="tab-chip, active"
+                            focusTraversable="false" onAction="#showRecords"/>
+                    <Button fx:id="tabRecommend" text="运动推荐" styleClass="tab-chip"
+                            focusTraversable="false" onAction="#showRecommend"/>
                 </HBox>
 
                 <VBox fx:id="recordList" spacing="4" VBox.vgrow="ALWAYS"/>
 
-                <Label text="坚持运动，遇见更好的自己 🌿"
+                <VBox fx:id="recommendList" spacing="6" VBox.vgrow="ALWAYS"
+                      visible="false" managed="false"/>
+
+                <Label fx:id="recordFooter" text="坚持运动，遇见更好的自己 🌿"
                        styleClass="card-subtitle"/>
             </VBox>
 

@@ -11,8 +11,14 @@ import javafx.scene.chart.CategoryAxis;
 import javafx.scene.chart.LineChart;
 import javafx.scene.chart.NumberAxis;
 import javafx.scene.chart.XYChart;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.DatePicker;
+import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
+import javafx.scene.layout.GridPane;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -58,26 +64,76 @@ public class StatsController {
 
     @FXML
     private void showWeek() {
-        loadRange(tabWeek, 7);
+        LocalDate today = LocalDate.now();
+        loadRange(tabWeek, today.minusDays(6), today);
     }
 
     @FXML
     private void showMonth() {
-        loadRange(tabMonth, 30);
+        LocalDate today = LocalDate.now();
+        loadRange(tabMonth, today.minusDays(29), today);
     }
 
     @FXML
     private void showQuarter() {
-        loadRange(tabQuarter, 90);
+        LocalDate today = LocalDate.now();
+        loadRange(tabQuarter, today.minusDays(89), today);
     }
 
+    // 自定义：弹出起止日期选择框，再按所选范围查询
     @FXML
     private void showCustom() {
-        loadRange(tabCustom, 14);
+        LocalDate today = LocalDate.now();
+
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("自定义时间范围");
+        dialog.setHeaderText("选择要查看的起止日期");
+        UiUtil.styleDialog(dialog);
+
+        DatePicker startPicker = new DatePicker(today.minusDays(29));
+        DatePicker endPicker = new DatePicker(today);
+
+        GridPane grid = new GridPane();
+        grid.getStyleClass().add("form-grid");
+        grid.setHgap(12);
+        grid.setVgap(10);
+        grid.addRow(0, new Label("开始日期"), startPicker);
+        grid.addRow(1, new Label("结束日期"), endPicker);
+
+        dialog.getDialogPane().setContent(grid);
+        ButtonType okType = new ButtonType("查看", ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().addAll(
+                okType, new ButtonType("取消", ButtonBar.ButtonData.CANCEL_CLOSE));
+
+        dialog.showAndWait().ifPresent(result -> {
+            if (result != okType) {
+                return;
+            }
+            LocalDate start = startPicker.getValue();
+            LocalDate end = endPicker.getValue();
+            if (start == null || end == null) {
+                showAlert("请选择开始日期和结束日期！");
+                return;
+            }
+            if (start.isAfter(end)) {
+                showAlert("开始日期不能晚于结束日期！");
+                return;
+            }
+            loadRange(tabCustom, start, end);
+        });
     }
 
-    // 查询最近 days 天的体重记录并绘制折线
-    private void loadRange(Button activeTab, int days) {
+    private void showAlert(String message) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle("提示");
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        UiUtil.styleDialog(alert);
+        alert.showAndWait();
+    }
+
+    // 查询指定日期范围内的体重记录并绘制折线
+    private void loadRange(Button activeTab, LocalDate startDate, LocalDate endDate) {
         for (Button tab : tabs) {
             tab.getStyleClass().remove("active");
         }
@@ -85,11 +141,10 @@ public class StatsController {
             activeTab.getStyleClass().add("active");
         }
 
-        LocalDate today = LocalDate.now();
         List<BodyMetric> metricList = new ArrayList<>();
         try {
             metricList = bodyMetricService.getRange(
-                    UiSession.getUserId(), today.minusDays(days - 1L), today);
+                    UiSession.getUserId(), startDate, endDate);
         } catch (Exception e) {
             e.printStackTrace();
         }

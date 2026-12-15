@@ -188,11 +188,11 @@ public class DietController {
                     + strip(record.getProtein()) + "g";
 
             recordList.getChildren().add(buildRow(foodName, desc,
-                    timeFor(record.getMealType()), UiUtil.foodImage(foodName)));
+                    timeFor(record.getMealType()), UiUtil.foodImage(foodName), record.getId()));
         }
     }
 
-    private HBox buildRow(String name, String desc, String time, String imageFile) {
+    private HBox buildRow(String name, String desc, String time, String imageFile, Long recordId) {
         HBox row = new HBox();
         row.getStyleClass().add("record-item");
         row.setAlignment(Pos.CENTER_LEFT);
@@ -225,11 +225,38 @@ public class DietController {
         Label timeLabel = new Label(time);
         timeLabel.getStyleClass().add("record-time");
 
-        Label moreLabel = new Label("⋯");
-        moreLabel.setStyle("-fx-text-fill: #C3CEC6; -fx-font-size: 14px; -fx-padding: 0 2 0 10;");
+        // 行尾的「⋯」按钮：点击可删除这条记录
+        Button moreButton = new Button("⋯");
+        moreButton.getStyleClass().add("more-button");
+        moreButton.setFocusTraversable(false);
+        moreButton.setOnAction(e -> confirmDeleteRecord(recordId));
 
-        row.getChildren().addAll(texts, timeLabel, moreLabel);
+        row.getChildren().addAll(texts, timeLabel, moreButton);
         return row;
+    }
+
+    // 删除一条饮食记录（带确认）
+    private void confirmDeleteRecord(Long recordId) {
+        if (recordId == null) {
+            return;
+        }
+        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+        confirm.setTitle("删除饮食记录");
+        confirm.setHeaderText(null);
+        confirm.setContentText("确定删除这条饮食记录吗？");
+        UiUtil.styleDialog(confirm);
+        confirm.showAndWait().ifPresent(result -> {
+            if (result != ButtonType.OK) {
+                return;
+            }
+            try {
+                dietService.delete(recordId, UiSession.getUserId());
+                refresh();
+            } catch (Exception e) {
+                showAlert("删除失败，请检查数据库连接！");
+                e.printStackTrace();
+            }
+        });
     }
 
     private String strip(BigDecimal value) {

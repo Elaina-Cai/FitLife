@@ -146,6 +146,33 @@
     -fx-text-fill: #9AA9A0;
 }
 
+.search-icon-btn {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-font-size: 13px;
+    -fx-text-fill: #9AA9A0;
+    -fx-padding: 2 4 2 2;
+    -fx-cursor: hand;
+}
+
+.search-icon-btn:hover {
+    -fx-text-fill: #35A56B;
+}
+
+.search-icon-btn:focused {
+    -fx-border-color: transparent;
+}
+
+.topbar-profile {
+    -fx-cursor: hand;
+    -fx-padding: 2 4 2 4;
+    -fx-background-radius: 20;
+}
+
+.topbar-profile:hover {
+    -fx-background-color: #EAF4EE;
+}
+
 .search-box .text-field {
     -fx-background-color: transparent;
     -fx-border-color: transparent;
@@ -354,6 +381,47 @@
 
 .date-pill:focused {
     -fx-border-color: #E4EDE7;
+}
+
+/* 小号按钮（运动推荐里的「去记录」） */
+.btn-mini {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #35A56B;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+    -fx-text-fill: #35A56B;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-padding: 4 12 4 12;
+    -fx-cursor: hand;
+}
+
+.btn-mini:hover {
+    -fx-background-color: #EAF4EE;
+}
+
+.btn-mini:focused {
+    -fx-border-color: #35A56B;
+}
+
+/* 记录行尾部的「⋯」操作按钮 */
+.more-button {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-text-fill: #B7C4BB;
+    -fx-font-size: 15px;
+    -fx-padding: 2 6 2 6;
+    -fx-background-radius: 6;
+    -fx-cursor: hand;
+}
+
+.more-button:hover {
+    -fx-background-color: #EAF4EE;
+    -fx-text-fill: #35A56B;
+}
+
+.more-button:focused {
+    -fx-border-color: transparent;
 }
 
 

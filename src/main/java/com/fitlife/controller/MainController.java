@@ -52,6 +52,9 @@ public class MainController {
 
     private static MainController instance;
 
+    // 首页搜索后带到食物管理页的关键字
+    private static String pendingFoodKeyword;
+
     public static MainController getInstance() {
         return instance;
     }
@@ -64,12 +67,33 @@ public class MainController {
         showFood();
     }
 
+    // 带搜索关键字跳转到食物管理页
+    public void navigateToFood(String keyword) {
+        pendingFoodKeyword = keyword;
+        showFood();
+    }
+
+    // 取出并清空待搜索关键字
+    public static String consumePendingFoodKeyword() {
+        String keyword = pendingFoodKeyword;
+        pendingFoodKeyword = null;
+        return keyword;
+    }
+
     public void navigateToExercise() {
         showExercise();
     }
 
     public void navigateToGoal() {
         showGoal();
+    }
+
+    public void navigateToStats() {
+        showStats();
+    }
+
+    public void navigateToProfile() {
+        showProfile();
     }
 
     @FXML
@@ -128,6 +152,7 @@ public class MainController {
         confirm.setTitle("退出登录");
         confirm.setHeaderText(null);
         confirm.setContentText("确定要退出登录吗？");
+        UiUtil.styleDialog(confirm);
         confirm.showAndWait().ifPresent(button -> {
             if (button == ButtonType.OK) {
                 UiSession.setCurrentUser(null);

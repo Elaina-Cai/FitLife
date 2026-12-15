@@ -58,7 +58,8 @@
             </Label>
 
             <Label text="用户名" styleClass="form-label"/>
-            <TextField fx:id="usernameField" promptText="请输入用户名" styleClass="form-input"/>
+            <TextField fx:id="usernameField" promptText="请输入用户名" styleClass="form-input"
+                       onAction="#handleSubmit"/>
 
             <Label fx:id="nicknameLabel" text="昵称" styleClass="form-label"
                    visible="false" managed="false">
@@ -67,14 +68,15 @@
                 </padding>
             </Label>
             <TextField fx:id="nicknameField" promptText="请输入昵称（选填）" styleClass="form-input"
-                        visible="false" managed="false"/>
+                        visible="false" managed="false" onAction="#handleSubmit"/>
 
             <Label text="密码" styleClass="form-label">
                 <padding>
                     <Insets top="14"/>
                 </padding>
             </Label>
-            <PasswordField fx:id="passwordField" promptText="请输入密码" styleClass="form-input"/>
+            <PasswordField fx:id="passwordField" promptText="请输入密码" styleClass="form-input"
+                           onAction="#handleSubmit"/>
 
             <Label fx:id="confirmLabel" text="确认密码" styleClass="form-label"
                    visible="false" managed="false">
@@ -83,7 +85,7 @@
                 </padding>
             </Label>
             <PasswordField fx:id="confirmField" promptText="请再次输入密码" styleClass="form-input"
-                           visible="false" managed="false"/>
+                           visible="false" managed="false" onAction="#handleSubmit"/>
 
             <Label fx:id="messageLabel" styleClass="form-message" wrapText="true">
                 <padding>

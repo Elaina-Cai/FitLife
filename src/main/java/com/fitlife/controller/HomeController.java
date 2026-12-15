@@ -16,6 +16,7 @@ import javafx.geometry.Rectangle2D;
 import javafx.scene.chart.BarChart;
 import javafx.scene.chart.PieChart;
 import javafx.scene.chart.XYChart;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.image.ImageView;
@@ -27,6 +28,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.TemporalAdjusters;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -254,7 +256,80 @@ public class HomeController {
     }
 
     @FXML
+    private void goProfile() {
+        MainController.getInstance().navigateToProfile();
+    }
+
+    @FXML
     private void handleSearch() {
-        MainController.getInstance().navigateToFood();
+        String keyword = searchField.getText();
+        MainController.getInstance().navigateToFood(
+                keyword == null ? "" : keyword.trim());
+    }
+
+    // 铃铛按钮：根据今日真实数据生成提醒内容
+    @FXML
+    private void showNotifications() {
+        long userId = UiSession.getUserId();
+        LocalDate today = LocalDate.now();
+        List<String> lines = new ArrayList<>();
+
+        try {
+            BigDecimal calories = dietService.getDailyCalories(userId, today);
+            int exerciseMinutes = exerciseService.getDailyDuration(userId, today);
+            int weeklyCount = exerciseService.getWeeklyCount(userId, today);
+            FitnessGoal goal = goalService.getGoal(userId);
+            BodyMetric latest = bodyMetricService.getLatest(userId);
+
+            int caloriesGoal = goal != null && goal.getDailyCaloriesGoal() != null
+                    && goal.getDailyCaloriesGoal().compareTo(BigDecimal.ZERO) > 0
+                    ? goal.getDailyCaloriesGoal().intValue() : 2000;
+            int caloriesShown = calories == null ? 0 : calories.intValue();
+            if (caloriesShown <= 0) {
+                lines.add("• 今天还没有饮食记录，记得按时吃饭哦");
+            } else if (caloriesShown > caloriesGoal) {
+                lines.add("• 今日热量已超出目标 " + (caloriesShown - caloriesGoal) + " 千卡");
+            } else {
+                lines.add("• 今日已摄入 " + caloriesShown + " / " + caloriesGoal
+                        + " 千卡，还剩 " + (caloriesGoal - caloriesShown) + " 千卡");
+            }
+
+            int minutesGoal = goal != null && goal.getDailyExerciseMinutes() != null
+                    && goal.getDailyExerciseMinutes() > 0
+                    ? goal.getDailyExerciseMinutes() : 60;
+            if (exerciseMinutes <= 0) {
+                lines.add("• 今天还没有运动打卡，去运动一下吧");
+            } else if (exerciseMinutes >= minutesGoal) {
+                lines.add("• 今日运动 " + exerciseMinutes + " 分钟，已达成每日目标");
+            } else {
+                lines.add("• 今日运动 " + exerciseMinutes + " 分钟，距离目标还差 "
+                        + (minutesGoal - exerciseMinutes) + " 分钟");
+            }
+
+            int weekGoal = goal != null && goal.getWeeklyExerciseDays() != null
+                    ? goal.getWeeklyExerciseDays() : 7;
+            if (weeklyCount >= weekGoal) {
+                lines.add("• 本周已运动 " + weeklyCount + " 天，已达成周目标");
+            } else {
+                lines.add("• 本周已运动 " + weeklyCount + " 天，距离周目标还差 "
+                        + (weekGoal - weeklyCount) + " 天");
+            }
+
+            if (latest != null && latest.getWeight() != null) {
+                lines.add("• 最新体重 " + latest.getWeight().stripTrailingZeros().toPlainString()
+                        + " kg（" + latest.getRecordDate().format(
+                        DateTimeFormatter.ofPattern("M月d日")) + "）");
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            lines.add("• 读取数据失败，请检查数据库连接");
+        }
+
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle("消息提醒");
+        alert.setHeaderText("FitLife 今日提醒");
+        alert.setContentText(String.join("\n", lines));
+        UiUtil.styleDialog(alert);
+        alert.showAndWait();
     }
 }

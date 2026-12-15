@@ -47,6 +47,12 @@ public class FoodController {
         loadFoods();
         searchField.textProperty().addListener(
                 (observable, oldValue, newValue) -> render(newValue));
+
+        // 如果是从首页搜索跳转过来的，自动带上关键字过滤
+        String keyword = MainController.consumePendingFoodKeyword();
+        if (keyword != null && !keyword.trim().isEmpty()) {
+            searchField.setText(keyword.trim());
+        }
     }
 
     private void loadFoods() {
