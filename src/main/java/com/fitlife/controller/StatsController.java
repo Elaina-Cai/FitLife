@@ -6,11 +6,9 @@ import com.fitlife.service.DietService;
 import com.fitlife.service.ExerciseService;
 import com.fitlife.service.UserService;
 import javafx.application.Platform;
-import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
-import javafx.scene.chart.CategoryAxis;
 import javafx.scene.chart.LineChart;
 import javafx.scene.chart.NumberAxis;
 import javafx.scene.chart.XYChart;
@@ -23,10 +21,12 @@ import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
+import javafx.util.StringConverter;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -36,6 +36,7 @@ import java.util.Map;
 /**
  * 数据统计页控制器：切换时间范围与指标（体重 / 运动时长 / 摄入热量），
  * 分别从 body_metric、exercise_record、diet_record 表读取真实数据绘制折线。
+ * 横轴为按天数偏移的数值时间轴，刻度均匀覆盖所选区间并显示为 M/d 日期。
  */
 public class StatsController {
 
@@ -62,10 +63,10 @@ public class StatsController {
     private Label legendLabel;
 
     @FXML
-    private LineChart<String, Number> weightLine;
+    private LineChart<Number, Number> weightLine;
 
     @FXML
-    private CategoryAxis xAxis;
+    private NumberAxis xAxis;
 
     @FXML
     private NumberAxis yAxis;
@@ -285,6 +286,8 @@ public class StatsController {
     private void renderChart() {
         chartAnnotation.setVisible(false);
         weightLine.getData().clear();
+        // 体重记录点较少，保留圆点便于识别；运动/热量按天补 0，隐藏圆点避免 0 值基线上密密麻麻
+        weightLine.setCreateSymbols("体重".equals(currentMetric));
         if ("运动".equals(currentMetric)) {
             renderExerciseChart();
         } else if ("热量".equals(currentMetric)) {
@@ -294,7 +297,7 @@ public class StatsController {
         }
     }
 
-    // 体重折线：数据来自 body_metric 表
+    // 体重折线：数据来自 body_metric 表，横坐标按距起始日期的天数定位
     private void renderWeightChart() {
         chartTitle.setText("体重变化（kg）");
         legendLabel.setText("体重（kg）");
@@ -315,26 +318,29 @@ public class StatsController {
             }
         }
 
+        int days = allDays(currentStart, currentEnd).size();
+        configureXAxis(days);
+
         if (weightList.isEmpty()) {
-            xAxis.setCategories(FXCollections.observableArrayList());
             return;
         }
 
-        // 记录过多时均匀抽取最多 7 个点，避免 x 轴标签挤在一起
-        List<BodyMetric> sampled = sample(weightList, 7);
+        XYChart.Series<Number, Number> series = new XYChart.Series<>();
+        series.setName("体重（kg）");
 
-        DateTimeFormatter labelFormatter = DateTimeFormatter.ofPattern("M/d");
-        String[] labels = new String[sampled.size()];
-        double[] values = new double[sampled.size()];
         double min = Double.MAX_VALUE;
         double max = -Double.MAX_VALUE;
+        double lastOffset = 0;
+        double lastValue = 0;
 
-        for (int i = 0; i < sampled.size(); i++) {
-            BodyMetric metric = sampled.get(i);
-            labels[i] = metric.getRecordDate().format(labelFormatter);
-            values[i] = metric.getWeight().doubleValue();
-            min = Math.min(min, values[i]);
-            max = Math.max(max, values[i]);
+        for (BodyMetric metric : weightList) {
+            double offset = ChronoUnit.DAYS.between(currentStart, metric.getRecordDate());
+            double value = metric.getWeight().doubleValue();
+            series.getData().add(new XYChart.Data<>(offset, value));
+            min = Math.min(min, value);
+            max = Math.max(max, value);
+            lastOffset = offset;
+            lastValue = value;
         }
 
         // 根据实际数据范围设置 y 轴
@@ -344,15 +350,16 @@ public class StatsController {
             upper = lower + 4;
         }
         double tickUnit = (upper - lower) <= 6 ? 1 : ((upper - lower) <= 12 ? 2 : 5);
-        applyAxis(labels, lower, upper, tickUnit);
-        applySeries("体重（kg）", labels, values);
+        yAxis.setAutoRanging(false);
+        yAxis.setLowerBound(lower);
+        yAxis.setUpperBound(upper);
+        yAxis.setTickUnit(tickUnit);
 
-        int lastIndex = values.length - 1;
-        placeAnnotation(String.format("%.1f kg", values[lastIndex]),
-                values[lastIndex], lastIndex, values.length);
+        weightLine.getData().setAll(series);
+        placeAnnotation(String.format("%.1f kg", lastValue), lastOffset, lastValue);
     }
 
-    // 运动时长折线：按天汇总 exercise_record.duration
+    // 运动时长折线：按天汇总 exercise_record.duration，没有记录的天补 0
     private void renderExerciseChart() {
         chartTitle.setText("每日运动时长（分钟）");
         legendLabel.setText("运动时长（分钟）");
@@ -365,36 +372,40 @@ public class StatsController {
             e.printStackTrace();
         }
 
+        List<LocalDate> days = allDays(currentStart, currentEnd);
+        configureXAxis(days.size());
+
         if (durationMap == null || durationMap.isEmpty()) {
-            xAxis.setCategories(FXCollections.observableArrayList());
             return;
         }
 
-        List<LocalDate> days = sample(allDays(currentStart, currentEnd), 7);
-        DateTimeFormatter labelFormatter = DateTimeFormatter.ofPattern("M/d");
-        String[] labels = new String[days.size()];
-        double[] values = new double[days.size()];
-        double max = 0;
+        XYChart.Series<Number, Number> series = new XYChart.Series<>();
+        series.setName("运动时长（分钟）");
 
+        double max = 0;
+        double lastValue = 0;
         for (int i = 0; i < days.size(); i++) {
-            LocalDate day = days.get(i);
-            labels[i] = day.format(labelFormatter);
-            Integer minutes = durationMap.get(day);
-            values[i] = minutes == null ? 0 : minutes;
-            max = Math.max(max, values[i]);
+            Integer minutes = durationMap.get(days.get(i));
+            double value = minutes == null ? 0 : minutes;
+            series.getData().add(new XYChart.Data<>(i, value));
+            max = Math.max(max, value);
+            if (i == days.size() - 1) {
+                lastValue = value;
+            }
         }
 
         double upper = Math.max(30, Math.ceil(max / 15.0) * 15);
         double tickUnit = upper <= 60 ? 15 : (upper <= 120 ? 30 : 60);
-        applyAxis(labels, 0, upper, tickUnit);
-        applySeries("运动时长（分钟）", labels, values);
+        yAxis.setAutoRanging(false);
+        yAxis.setLowerBound(0);
+        yAxis.setUpperBound(upper);
+        yAxis.setTickUnit(tickUnit);
 
-        int lastIndex = values.length - 1;
-        placeAnnotation(String.format("%.0f 分钟", values[lastIndex]),
-                values[lastIndex], lastIndex, values.length);
+        weightLine.getData().setAll(series);
+        placeAnnotation(String.format("%.0f 分钟", lastValue), days.size() - 1, lastValue);
     }
 
-    // 摄入热量折线：按天汇总 diet_record.calories
+    // 摄入热量折线：按天汇总 diet_record.calories，没有记录的天补 0
     private void renderCaloriesChart() {
         chartTitle.setText("每日摄入热量（千卡）");
         legendLabel.setText("摄入热量（千卡）");
@@ -407,52 +418,76 @@ public class StatsController {
             e.printStackTrace();
         }
 
+        List<LocalDate> days = allDays(currentStart, currentEnd);
+        configureXAxis(days.size());
+
         if (calorieMap == null || calorieMap.isEmpty()) {
-            xAxis.setCategories(FXCollections.observableArrayList());
             return;
         }
 
-        List<LocalDate> days = sample(allDays(currentStart, currentEnd), 7);
-        DateTimeFormatter labelFormatter = DateTimeFormatter.ofPattern("M/d");
-        String[] labels = new String[days.size()];
-        double[] values = new double[days.size()];
-        double max = 0;
+        XYChart.Series<Number, Number> series = new XYChart.Series<>();
+        series.setName("摄入热量（千卡）");
 
+        double max = 0;
+        double lastValue = 0;
         for (int i = 0; i < days.size(); i++) {
-            LocalDate day = days.get(i);
-            labels[i] = day.format(labelFormatter);
-            BigDecimal calories = calorieMap.get(day);
-            values[i] = calories == null ? 0 : calories.doubleValue();
-            max = Math.max(max, values[i]);
+            BigDecimal calories = calorieMap.get(days.get(i));
+            double value = calories == null ? 0 : calories.doubleValue();
+            series.getData().add(new XYChart.Data<>(i, value));
+            max = Math.max(max, value);
+            if (i == days.size() - 1) {
+                lastValue = value;
+            }
         }
 
         double upper = Math.max(500, Math.ceil(max / 500.0) * 500);
         double tickUnit = upper <= 2000 ? 500 : 1000;
-        applyAxis(labels, 0, upper, tickUnit);
-        applySeries("摄入热量（千卡）", labels, values);
-
-        int lastIndex = values.length - 1;
-        placeAnnotation(String.format("%.0f 千卡", values[lastIndex]),
-                values[lastIndex], lastIndex, values.length);
-    }
-
-    // 统一设置 x 轴标签与 y 轴范围
-    private void applyAxis(String[] labels, double lower, double upper, double tickUnit) {
-        xAxis.setCategories(FXCollections.observableArrayList(Arrays.asList(labels)));
         yAxis.setAutoRanging(false);
-        yAxis.setLowerBound(lower);
+        yAxis.setLowerBound(0);
         yAxis.setUpperBound(upper);
         yAxis.setTickUnit(tickUnit);
+
+        weightLine.getData().setAll(series);
+        placeAnnotation(String.format("%.0f 千卡", lastValue), days.size() - 1, lastValue);
     }
 
-    // 统一填充折线数据
-    private void applySeries(String name, String[] labels, double[] values) {
-        XYChart.Series<String, Number> series = new XYChart.Series<>();
-        series.setName(name);
-        for (int i = 0; i < labels.length; i++) {
-            series.getData().add(new XYChart.Data<>(labels[i], values[i]));
+    /**
+     * 配置横轴：横坐标为距起始日期的天数（0 ~ days-1），
+     * 刻度按区间长度均分（最多约 7 个），标签格式化为 M/d，首尾日期都会落在刻度上。
+     */
+    private void configureXAxis(int days) {
+        if (days < 1) {
+            days = 1;
         }
-        weightLine.getData().setAll(series);
+        int maxOffset = days - 1;
+        int span = Math.max(1, maxOffset);
+
+        xAxis.setAutoRanging(false);
+        xAxis.setLowerBound(0);
+        xAxis.setUpperBound(span);
+        xAxis.setTickUnit(Math.max(1, span / 6.0));
+
+        final LocalDate startDate = currentStart;
+        final int offsetLimit = maxOffset;
+        final DateTimeFormatter labelFormatter = DateTimeFormatter.ofPattern("M/d");
+        xAxis.setTickLabelFormatter(new StringConverter<Number>() {
+            @Override
+            public String toString(Number value) {
+                if (value == null) {
+                    return "";
+                }
+                long offset = Math.round(value.doubleValue());
+                if (offset < 0 || offset > offsetLimit) {
+                    return "";
+                }
+                return startDate.plusDays(offset).format(labelFormatter);
+            }
+
+            @Override
+            public Number fromString(String text) {
+                return null;
+            }
+        });
     }
 
     // 生成起止日期之间的每一天（含首尾）
@@ -466,21 +501,8 @@ public class StatsController {
         return days;
     }
 
-    // 均匀抽取最多 maxCount 个点（保留首尾）
-    private <T> List<T> sample(List<T> list, int maxCount) {
-        if (list.size() <= maxCount) {
-            return list;
-        }
-        List<T> result = new ArrayList<>();
-        for (int i = 0; i < maxCount; i++) {
-            int index = (int) Math.round(i * (list.size() - 1) / (double) (maxCount - 1));
-            result.add(list.get(index));
-        }
-        return result;
-    }
-
     // 折线渲染完成后，把最后一个点的数值气泡定位到对应坐标上方
-    private void placeAnnotation(String text, double value, int index, int count) {
+    private void placeAnnotation(String text, double xValue, double yValue) {
         Platform.runLater(() -> {
             Node plot = weightLine.lookup(".chart-plot-background");
             if (plot == null) {
@@ -492,14 +514,16 @@ public class StatsController {
             chartAnnotation.autosize();
 
             Bounds b = plot.getBoundsInParent();
-            double pointX = b.getMinX() + b.getWidth() * (index + 0.5) / count;
-            double ratio = (value - yAxis.getLowerBound())
-                    / (yAxis.getUpperBound() - yAxis.getLowerBound());
-            double pointY = b.getMinY() + b.getHeight() * (1 - ratio);
+            double xSpan = xAxis.getUpperBound() - xAxis.getLowerBound();
+            double ySpan = yAxis.getUpperBound() - yAxis.getLowerBound();
+            double xRatio = xSpan <= 0 ? 0 : (xValue - xAxis.getLowerBound()) / xSpan;
+            double yRatio = ySpan <= 0 ? 0 : (yValue - yAxis.getLowerBound()) / ySpan;
+            double pointX = b.getMinX() + b.getWidth() * xRatio;
+            double pointY = b.getMinY() + b.getHeight() * (1 - yRatio);
 
             double w = chartAnnotation.getWidth();
             double h = chartAnnotation.getHeight();
-            double x = Math.min(Math.max(pointX - w / 2 - 16, b.getMinX()), b.getMaxX() - w);
+            double x = Math.min(Math.max(pointX - w / 2, b.getMinX()), b.getMaxX() - w);
             double y = Math.max(b.getMinY(), pointY - h - 12);
             chartAnnotation.setLayoutX(x);
             chartAnnotation.setLayoutY(y);

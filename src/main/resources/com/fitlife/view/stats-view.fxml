@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import javafx.scene.chart.CategoryAxis?>
 <?import javafx.scene.chart.LineChart?>
 <?import javafx.scene.chart.NumberAxis?>
 <?import javafx.scene.control.Button?>
@@ -63,7 +62,10 @@
                            VBox.vgrow="ALWAYS"
                            minHeight="300" prefHeight="330">
                     <xAxis>
-                        <CategoryAxis fx:id="xAxis" side="BOTTOM" tickMarkVisible="false"/>
+                        <NumberAxis fx:id="xAxis" side="BOTTOM" lowerBound="0" upperBound="6"
+                                    tickUnit="1" minorTickVisible="false"
+                                    tickMarkVisible="false" forceZeroInRange="false"
+                                    autoRanging="false"/>
                     </xAxis>
                     <yAxis>
                         <NumberAxis fx:id="yAxis" side="LEFT" lowerBound="50" upperBound="54"
