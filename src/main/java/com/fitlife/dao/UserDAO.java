@@ -103,6 +103,21 @@ public class UserDAO {
         }
     }
 
+    // 只更新用户体重（统计页记录体重时同步 user.weight，保持单一数据来源一致）
+    public boolean updateWeight(Long id, BigDecimal weight) throws SQLException {
+
+        String sql = "UPDATE user SET weight = ? WHERE id = ?";
+
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setBigDecimal(1, weight);
+            ps.setLong(2, id);
+
+            return ps.executeUpdate() > 0;
+        }
+    }
+
     // 修改用户基础资料（身高、体重、年龄、性别）
     public boolean updateProfile(
             Long id,

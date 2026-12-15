@@ -28,7 +28,7 @@
         <!-- ========== 趋势卡 ========== -->
         <VBox styleClass="card" spacing="12" VBox.vgrow="ALWAYS">
 
-            <HBox alignment="CENTER_LEFT" spacing="12">
+            <HBox alignment="CENTER_LEFT" spacing="4">
                 <Button fx:id="tabWeek" text="近一周" styleClass="tab-pill, active"
                         onAction="#showWeek"/>
                 <Button fx:id="tabMonth" text="近一月" styleClass="tab-pill"
@@ -37,14 +37,21 @@
                         onAction="#showQuarter"/>
                 <Button fx:id="tabCustom" text="自定义" styleClass="tab-pill"
                         onAction="#showCustom"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Button fx:id="metricWeight" text="体重" styleClass="tab-chip, active"
+                        focusTraversable="false" onAction="#showWeightMetric"/>
+                <Button fx:id="metricExercise" text="运动" styleClass="tab-chip"
+                        focusTraversable="false" onAction="#showExerciseMetric"/>
+                <Button fx:id="metricCalories" text="热量" styleClass="tab-chip"
+                        focusTraversable="false" onAction="#showCaloriesMetric"/>
             </HBox>
 
             <HBox alignment="CENTER_LEFT">
-                <Label text="体重变化（kg）" styleClass="card-title"/>
+                <Label fx:id="chartTitle" text="体重变化（kg）" styleClass="card-title"/>
                 <Region HBox.hgrow="ALWAYS"/>
                 <HBox spacing="6" alignment="CENTER">
                     <HBox styleClass="legend-dot, legend-dot-teal"/>
-                    <Label text="体重（kg）" styleClass="legend-name"/>
+                    <Label fx:id="legendLabel" text="体重（kg）" styleClass="legend-name"/>
                 </HBox>
             </HBox>
 

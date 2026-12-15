@@ -64,6 +64,21 @@
                            style="-fx-font-size: 13px; -fx-text-fill: #4A5A50;"/>
                 </HBox>
 
+                <HBox spacing="8" alignment="CENTER_LEFT">
+                    <Label text="目标方向" styleClass="record-desc"/>
+                    <Label fx:id="goalTypeLabel" text="未设置"
+                           style="-fx-font-size: 13px; -fx-text-fill: #4A5A50;"/>
+                </HBox>
+
+                <HBox spacing="8" alignment="CENTER_LEFT">
+                    <Label text="目标体重" styleClass="record-desc"/>
+                    <Label fx:id="targetWeightLabel" text="未设置"
+                           style="-fx-font-size: 13px; -fx-text-fill: #4A5A50;"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label fx:id="targetGapLabel" text=""
+                           style="-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #35A56B;"/>
+                </HBox>
+
                 <Region VBox.vgrow="ALWAYS"/>
 
                 <VBox spacing="6">

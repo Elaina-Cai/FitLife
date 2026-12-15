@@ -6,6 +6,7 @@ import com.fitlife.entity.DietRecord;
 import com.fitlife.entity.FitnessGoal;
 import com.fitlife.entity.Food;
 import com.fitlife.service.DietService;
+import com.fitlife.service.ExerciseService;
 import com.fitlife.service.FitnessGoalService;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
@@ -51,6 +52,9 @@ public class DietController {
     private Label statCaloriesGoal;
 
     @FXML
+    private Label statNetCalories;
+
+    @FXML
     private Label statCompletion;
 
     @FXML
@@ -76,6 +80,7 @@ public class DietController {
 
     private final DietService dietService = new DietService();
     private final FitnessGoalService goalService = new FitnessGoalService();
+    private final ExerciseService exerciseService = new ExerciseService();
     private final FoodDAO foodDAO = new FoodDAO();
 
     private LocalDate selectedDate = LocalDate.now();
@@ -118,6 +123,26 @@ public class DietController {
         statCalories.setText(String.valueOf(caloriesShown));
         nutritionCenterValue.setText(String.valueOf(caloriesShown));
 
+        // 净摄入 = 当日摄入 - 当日运动消耗（来自 exercise_record 的消耗快照汇总）
+        int exerciseMinutes = 0;
+        BigDecimal exerciseCalories = null;
+        try {
+            exerciseMinutes = exerciseService.getDailyDuration(userId, selectedDate);
+            exerciseCalories = exerciseService.getDailyCalories(userId, selectedDate);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        if (exerciseMinutes <= 0) {
+            statNetCalories.setText("净摄入 " + caloriesShown + " 千卡");
+        } else if (exerciseCalories == null) {
+            statNetCalories.setText("净摄入 -- 千卡");
+        } else {
+            double net = (calories == null ? 0 : calories.doubleValue())
+                    - exerciseCalories.doubleValue();
+            statNetCalories.setText("净摄入 " + Math.round(net) + " 千卡（运动 -"
+                    + Math.round(exerciseCalories.doubleValue()) + "）");
+        }
+
         boolean hasCaloriesGoal = goal != null && goal.getDailyCaloriesGoal() != null
                 && goal.getDailyCaloriesGoal().compareTo(BigDecimal.ZERO) > 0;
         if (hasCaloriesGoal) {
@@ -131,6 +156,7 @@ public class DietController {
                     new PieChart.Data("已完成", Math.max(0, completion)),
                     new PieChart.Data("剩余", Math.max(0, 100 - completion))
             ));
+            UiUtil.applyPieColors(completionPie, "#35A56B", "#E8F2EB");
         } else {
             statCaloriesGoal.setText("--");
             statCompletion.setText("--");
@@ -161,6 +187,7 @@ public class DietController {
                 new PieChart.Data("蛋白质", protein),
                 new PieChart.Data("脂肪", fat)
         ));
+        UiUtil.applyPieColors(dietPie, "#46B98C", "#8E84D8", "#F2A65A");
 
         fillRecords(records);
     }

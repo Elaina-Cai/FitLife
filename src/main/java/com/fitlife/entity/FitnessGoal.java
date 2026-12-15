@@ -12,6 +12,8 @@ public class FitnessGoal {
     private String goalName;
     private LocalDate startDate;
     private LocalDate endDate;
+    private String goalType;
+    private BigDecimal targetWeight;
     private Integer weeklyExerciseDays;
     private Integer dailyExerciseMinutes;
     private BigDecimal dailyCaloriesGoal;
@@ -62,6 +64,22 @@ public class FitnessGoal {
 
     public void setEndDate(LocalDate endDate) {
         this.endDate = endDate;
+    }
+
+    public String getGoalType() {
+        return goalType;
+    }
+
+    public void setGoalType(String goalType) {
+        this.goalType = goalType;
+    }
+
+    public BigDecimal getTargetWeight() {
+        return targetWeight;
+    }
+
+    public void setTargetWeight(BigDecimal targetWeight) {
+        this.targetWeight = targetWeight;
     }
 
     public Integer getWeeklyExerciseDays() {

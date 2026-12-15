@@ -70,6 +70,15 @@ public class GoalController {
     private Label goalPeriodLabel;
 
     @FXML
+    private Label goalTypeLabel;
+
+    @FXML
+    private Label targetWeightLabel;
+
+    @FXML
+    private Label targetGapLabel;
+
+    @FXML
     private LineChart<String, Number> trendLine;
 
     @FXML
@@ -103,6 +112,16 @@ public class GoalController {
             e.printStackTrace();
         }
 
+        // 当前体重：优先最近一条身体指标，没有则取用户资料里的体重
+        BodyMetric latestMetric = null;
+        User user = null;
+        try {
+            latestMetric = bodyMetricService.getLatest(userId);
+            user = userService.getById(userId);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
         // 目标名称与周期（来自 fitness_goal 表）
         if (currentGoal == null) {
             goalNameLabel.setText("未设置目标");
@@ -116,6 +135,45 @@ public class GoalController {
                         + "  -  " + currentGoal.getEndDate().format(formatter));
             } else {
                 goalPeriodLabel.setText("未设置");
+            }
+        }
+
+        // 目标方向、目标体重与距离目标还差多少
+        String goalType = currentGoal == null ? null : currentGoal.getGoalType();
+        if (goalType == null || goalType.trim().isEmpty()) {
+            goalTypeLabel.setText("未设置");
+        } else {
+            goalTypeLabel.setText(goalType.trim());
+        }
+
+        BigDecimal targetWeight = currentGoal == null ? null : currentGoal.getTargetWeight();
+        if (targetWeight == null) {
+            targetWeightLabel.setText("未设置");
+            targetGapLabel.setText("");
+        } else {
+            targetWeightLabel.setText(strip(targetWeight) + " kg");
+            BigDecimal currentWeight = latestMetric != null && latestMetric.getWeight() != null
+                    ? latestMetric.getWeight()
+                    : (user == null ? null : user.getWeight());
+            if (currentWeight == null) {
+                targetGapLabel.setText("当前体重未知");
+                targetGapLabel.setStyle(
+                        "-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #A7B5AC;");
+            } else {
+                // 增肌看还需要涨多少，减脂/维持看还需要降多少
+                BigDecimal remaining = "增肌".equals(goalType)
+                        ? targetWeight.subtract(currentWeight)
+                        : currentWeight.subtract(targetWeight);
+                if (remaining.compareTo(BigDecimal.ZERO) <= 0) {
+                    targetGapLabel.setText("已达成目标");
+                    targetGapLabel.setStyle(
+                            "-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #35A56B;");
+                } else {
+                    BigDecimal gap = remaining.setScale(1, java.math.RoundingMode.HALF_UP);
+                    targetGapLabel.setText("还差 " + strip(gap) + " kg");
+                    targetGapLabel.setStyle(
+                            "-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #E8734A;");
+                }
             }
         }
 
@@ -136,10 +194,12 @@ public class GoalController {
             if (pct <= 0) {
                 goalPie.setData(FXCollections.observableArrayList(
                         new PieChart.Data("未完成", 100)));
+                UiUtil.applyPieColors(goalPie, "#E8F2EB");
             } else {
                 goalPie.setData(FXCollections.observableArrayList(
                         new PieChart.Data("已完成", pct),
                         new PieChart.Data("未完成", 100 - pct)));
+                UiUtil.applyPieColors(goalPie, "#35A56B", "#E8F2EB");
             }
 
             progressPct.setText(pct + "%");
@@ -253,7 +313,7 @@ public class GoalController {
     private void editGoal() {
         Dialog<ButtonType> dialog = new Dialog<>();
         dialog.setTitle("修改健身目标");
-        dialog.setHeaderText("设置目标名称、周期与每日指标");
+        dialog.setHeaderText("设置目标名称、周期、方向与每日指标");
         UiUtil.styleDialog(dialog);
 
         TextField nameField = new TextField(
@@ -285,15 +345,24 @@ public class GoalController {
                 currentGoal != null && currentGoal.getDailyFatGoal() != null
                         ? currentGoal.getDailyFatGoal().intValue() : 60));
 
-        // 按 Mifflin-St Jeor 公式估算：活动系数 + 目标方向 + 一键填入
+        // 按 Mifflin-St Jeor 公式估算：活动系数 + 目标方向 + 一键填入（含建议目标体重）
         ComboBox<String> activityBox = new ComboBox<>(FXCollections.observableArrayList(
                 "久坐（1.2）", "轻度活动（1.375）", "中度活动（1.55）", "高强度（1.725）"));
         activityBox.setValue("轻度活动（1.375）");
         activityBox.setMaxWidth(Double.MAX_VALUE);
         ComboBox<String> modeBox = new ComboBox<>(FXCollections.observableArrayList(
                 "减脂", "维持", "增肌"));
-        modeBox.setValue("减脂");
+        String currentType = currentGoal == null ? null : currentGoal.getGoalType();
+        if ("维持".equals(currentType) || "增肌".equals(currentType)) {
+            modeBox.setValue(currentType);
+        } else {
+            modeBox.setValue("减脂");
+        }
         modeBox.setMaxWidth(Double.MAX_VALUE);
+        TextField targetWeightField = new TextField(
+                currentGoal != null && currentGoal.getTargetWeight() != null
+                        ? currentGoal.getTargetWeight().stripTrailingZeros().toPlainString() : "");
+        targetWeightField.setPromptText("选填，例如 50");
         Button calcButton = new Button("按我的资料计算");
         calcButton.getStyleClass().add("btn-outline");
         calcButton.setOnAction(e -> {
@@ -319,10 +388,23 @@ public class GoalController {
                 double fat = EnergyCalculator.suggestFat(weight.doubleValue());
                 double carb = EnergyCalculator.suggestCarb(calories, protein, fat);
 
+                // 目标体重按周期周数估算（周期未填时按 12 周计）
+                LocalDate start = startPicker.getValue();
+                LocalDate end = endPicker.getValue();
+                int weeks = 12;
+                if (start != null && end != null && !start.isAfter(end)) {
+                    weeks = (int) Math.max(1, Math.round(
+                            java.time.temporal.ChronoUnit.DAYS.between(start, end) / 7.0));
+                }
+                double targetWeight = EnergyCalculator.suggestTargetWeight(
+                        weight.doubleValue(), user.getHeight().doubleValue(), weeks, mode);
+
                 caloriesField.setText(String.valueOf(Math.round(calories)));
                 proteinField.setText(String.valueOf(Math.round(protein)));
                 carbField.setText(String.valueOf(Math.round(carb)));
                 fatField.setText(String.valueOf(Math.round(fat)));
+                targetWeightField.setText(strip(
+                        BigDecimal.valueOf(targetWeight).setScale(1, java.math.RoundingMode.HALF_UP)));
             } catch (Exception ex) {
                 showAlert("计算失败，请检查数据库连接！");
                 ex.printStackTrace();
@@ -344,7 +426,8 @@ public class GoalController {
         grid.addRow(8, new Label("每日脂肪目标（克）"), fatField);
         grid.addRow(9, new Label("活动水平"), activityBox);
         grid.addRow(10, new Label("目标方向"), modeBox);
-        grid.add(calcButton, 1, 11);
+        grid.addRow(11, new Label("目标体重（kg）"), targetWeightField);
+        grid.add(calcButton, 1, 12);
 
         dialog.getDialogPane().setContent(grid);
         ButtonType okType = new ButtonType("保存", ButtonBar.ButtonData.OK_DONE);
@@ -357,11 +440,17 @@ public class GoalController {
             }
 
             try {
+                String targetWeightText = targetWeightField.getText() == null
+                        ? "" : targetWeightField.getText().trim();
+                BigDecimal targetWeight = targetWeightText.isEmpty()
+                        ? null : new BigDecimal(targetWeightText);
                 goalService.saveGoal(
                         UiSession.getUserId(),
                         nameField.getText(),
                         startPicker.getValue(),
                         endPicker.getValue(),
+                        modeBox.getValue(),
+                        targetWeight,
                         Integer.parseInt(daysField.getText().trim()),
                         Integer.parseInt(minutesField.getText().trim()),
                         new BigDecimal(caloriesField.getText().trim()),
@@ -399,6 +488,14 @@ public class GoalController {
             return 1.725;
         }
         return 1.375;
+    }
+
+    // 去掉小数末尾多余的 0，例如 50.00 -> 50、52.50 -> 52.5
+    private String strip(BigDecimal value) {
+        if (value == null) {
+            return "0";
+        }
+        return value.stripTrailingZeros().toPlainString();
     }
 
     private void showAlert(String message) {

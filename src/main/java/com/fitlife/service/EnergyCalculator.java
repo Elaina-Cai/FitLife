@@ -46,6 +46,26 @@ public final class EnergyCalculator {
         return target;
     }
 
+    // 建议目标体重：减脂按每周 0.5% 体重下降（不低于 BMI 18.5 对应体重），增肌按每周 0.25% 上升，维持为当前体重
+    public static double suggestTargetWeight(
+            double weightKg, double heightCm, int weeks, String mode) {
+
+        if (weeks <= 0) {
+            weeks = 1;
+        }
+
+        if ("减脂".equals(mode)) {
+            double target = weightKg * (1 - 0.005 * weeks);
+            double heightM = heightCm / 100.0;
+            double floor = 18.5 * heightM * heightM;
+            return Math.max(target, Math.min(weightKg, floor));
+        }
+        if ("增肌".equals(mode)) {
+            return weightKg * (1 + 0.0025 * weeks);
+        }
+        return weightKg;
+    }
+
     // 建议每日蛋白质（克）：减脂 1.6 g/kg，增肌 1.8 g/kg，维持 1.2 g/kg
     public static double suggestProtein(double weightKg, String mode) {
 

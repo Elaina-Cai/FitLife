@@ -111,6 +111,28 @@ public class DietService {
         return dietDAO.insert(calculated);
     }
 
+    // 按天汇总日期范围内的摄入热量（千卡），返回 日期 -> 总热量
+    public java.util.Map<java.time.LocalDate, java.math.BigDecimal> getDailyCaloriesRange(
+            Long userId,
+            java.time.LocalDate startDate,
+            java.time.LocalDate endDate
+    ) throws SQLException {
+
+        if (userId == null || userId <= 0) {
+            throw new IllegalArgumentException("用户 ID 不合法！");
+        }
+
+        if (startDate == null || endDate == null) {
+            throw new IllegalArgumentException("查询日期不能为空！");
+        }
+
+        if (startDate.isAfter(endDate)) {
+            throw new IllegalArgumentException("开始日期不能晚于结束日期！");
+        }
+
+        return dietDAO.findDailyCaloriesByUserIdAndDateRange(userId, startDate, endDate);
+    }
+
     // 新增饮食记录（按字段传参的便捷方式，记录时间取当前时间）
     public boolean addDietRecord(
             Long userId,

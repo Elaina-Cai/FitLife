@@ -39,10 +39,11 @@ public class FitnessGoalDAO {
     public boolean insert(FitnessGoal goal) throws SQLException {
 
         String sql = "INSERT INTO fitness_goal " +
-                "(user_id, goal_name, start_date, end_date, weekly_exercise_days, daily_exercise_minutes, " +
+                "(user_id, goal_name, start_date, end_date, goal_type, target_weight, " +
+                "weekly_exercise_days, daily_exercise_minutes, " +
                 "daily_calories_goal, daily_protein_goal, " +
                 "daily_carbohydrate_goal, daily_fat_goal) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
         try (Connection conn = DBUtil.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -62,12 +63,19 @@ public class FitnessGoalDAO {
                 ps.setDate(4, Date.valueOf(goal.getEndDate()));
             }
 
-            ps.setInt(5, goal.getWeeklyExerciseDays());
-            ps.setInt(6, goal.getDailyExerciseMinutes());
-            ps.setBigDecimal(7, goal.getDailyCaloriesGoal());
-            ps.setBigDecimal(8, goal.getDailyProteinGoal());
-            ps.setBigDecimal(9, goal.getDailyCarbohydrateGoal());
-            ps.setBigDecimal(10, goal.getDailyFatGoal());
+            ps.setString(5, goal.getGoalType());
+            if (goal.getTargetWeight() == null) {
+                ps.setNull(6, Types.DECIMAL);
+            } else {
+                ps.setBigDecimal(6, goal.getTargetWeight());
+            }
+
+            ps.setInt(7, goal.getWeeklyExerciseDays());
+            ps.setInt(8, goal.getDailyExerciseMinutes());
+            ps.setBigDecimal(9, goal.getDailyCaloriesGoal());
+            ps.setBigDecimal(10, goal.getDailyProteinGoal());
+            ps.setBigDecimal(11, goal.getDailyCarbohydrateGoal());
+            ps.setBigDecimal(12, goal.getDailyFatGoal());
 
             return ps.executeUpdate() > 0;
         }
@@ -78,6 +86,7 @@ public class FitnessGoalDAO {
 
         String sql = "UPDATE fitness_goal " +
                 "SET goal_name = ?, start_date = ?, end_date = ?, " +
+                "goal_type = ?, target_weight = ?, " +
                 "weekly_exercise_days = ?, daily_exercise_minutes = ?, " +
                 "daily_calories_goal = ?, daily_protein_goal = ?, " +
                 "daily_carbohydrate_goal = ?, daily_fat_goal = ? " +
@@ -100,13 +109,20 @@ public class FitnessGoalDAO {
                 ps.setDate(3, Date.valueOf(goal.getEndDate()));
             }
 
-            ps.setInt(4, goal.getWeeklyExerciseDays());
-            ps.setInt(5, goal.getDailyExerciseMinutes());
-            ps.setBigDecimal(6, goal.getDailyCaloriesGoal());
-            ps.setBigDecimal(7, goal.getDailyProteinGoal());
-            ps.setBigDecimal(8, goal.getDailyCarbohydrateGoal());
-            ps.setBigDecimal(9, goal.getDailyFatGoal());
-            ps.setLong(10, goal.getUserId());
+            ps.setString(4, goal.getGoalType());
+            if (goal.getTargetWeight() == null) {
+                ps.setNull(5, Types.DECIMAL);
+            } else {
+                ps.setBigDecimal(5, goal.getTargetWeight());
+            }
+
+            ps.setInt(6, goal.getWeeklyExerciseDays());
+            ps.setInt(7, goal.getDailyExerciseMinutes());
+            ps.setBigDecimal(8, goal.getDailyCaloriesGoal());
+            ps.setBigDecimal(9, goal.getDailyProteinGoal());
+            ps.setBigDecimal(10, goal.getDailyCarbohydrateGoal());
+            ps.setBigDecimal(11, goal.getDailyFatGoal());
+            ps.setLong(12, goal.getUserId());
 
             return ps.executeUpdate() > 0;
         }
@@ -131,6 +147,8 @@ public class FitnessGoalDAO {
             goal.setEndDate(endDate.toLocalDate());
         }
 
+        goal.setGoalType(rs.getString("goal_type"));
+        goal.setTargetWeight(rs.getBigDecimal("target_weight"));
         goal.setWeeklyExerciseDays(rs.getInt("weekly_exercise_days"));
         goal.setDailyExerciseMinutes(rs.getInt("daily_exercise_minutes"));
         goal.setDailyCaloriesGoal(rs.getBigDecimal("daily_calories_goal"));

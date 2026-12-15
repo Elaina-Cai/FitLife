@@ -2,6 +2,9 @@ package com.fitlife.controller;
 
 import com.fitlife.entity.BodyMetric;
 import com.fitlife.service.BodyMetricService;
+import com.fitlife.service.DietService;
+import com.fitlife.service.ExerciseService;
+import com.fitlife.service.UserService;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
@@ -26,10 +29,13 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
- * 数据统计页控制器：切换时间范围，从 body_metric 表读取体重记录绘制折线。
+ * 数据统计页控制器：切换时间范围与指标（体重 / 运动时长 / 摄入热量），
+ * 分别从 body_metric、exercise_record、diet_record 表读取真实数据绘制折线。
  */
 public class StatsController {
 
@@ -41,6 +47,19 @@ public class StatsController {
     private Button tabQuarter;
     @FXML
     private Button tabCustom;
+
+    @FXML
+    private Button metricWeight;
+    @FXML
+    private Button metricExercise;
+    @FXML
+    private Button metricCalories;
+
+    @FXML
+    private Label chartTitle;
+
+    @FXML
+    private Label legendLabel;
 
     @FXML
     private LineChart<String, Number> weightLine;
@@ -55,10 +74,15 @@ public class StatsController {
     private Label chartAnnotation;
 
     private final BodyMetricService bodyMetricService = new BodyMetricService();
+    private final ExerciseService exerciseService = new ExerciseService();
+    private final DietService dietService = new DietService();
+    private final UserService userService = new UserService();
 
     private List<Button> tabs;
+    private List<Button> metricButtons;
 
-    // 当前正在查看的页签与日期范围，保存身体数据后按原范围刷新
+    // 当前正在查看的指标（体重 / 运动 / 热量）、页签与日期范围，保存身体数据后按原范围刷新
+    private String currentMetric = "体重";
     private Button currentTab;
     private LocalDate currentStart;
     private LocalDate currentEnd;
@@ -66,6 +90,7 @@ public class StatsController {
     @FXML
     private void initialize() {
         tabs = Arrays.asList(tabWeek, tabMonth, tabQuarter, tabCustom);
+        metricButtons = Arrays.asList(metricWeight, metricExercise, metricCalories);
         showWeek();
     }
 
@@ -85,6 +110,37 @@ public class StatsController {
     private void showQuarter() {
         LocalDate today = LocalDate.now();
         loadRange(tabQuarter, today.minusDays(89), today);
+    }
+
+    // 指标切换：体重 / 运动时长 / 摄入热量
+    @FXML
+    private void showWeightMetric() {
+        selectMetric(metricWeight, "体重");
+    }
+
+    @FXML
+    private void showExerciseMetric() {
+        selectMetric(metricExercise, "运动");
+    }
+
+    @FXML
+    private void showCaloriesMetric() {
+        selectMetric(metricCalories, "热量");
+    }
+
+    private void selectMetric(Button activeMetric, String metric) {
+        for (Button button : metricButtons) {
+            button.getStyleClass().remove("active");
+        }
+        if (!activeMetric.getStyleClass().contains("active")) {
+            activeMetric.getStyleClass().add("active");
+        }
+        currentMetric = metric;
+        if (currentTab != null && currentStart != null && currentEnd != null) {
+            renderChart();
+        } else {
+            showWeek();
+        }
     }
 
     // 自定义：弹出起止日期选择框，再按所选范围查询
@@ -180,7 +236,10 @@ public class StatsController {
                 String fatText = fatField.getText() == null ? "" : fatField.getText().trim();
                 BigDecimal bodyFat = fatText.isEmpty() ? null : new BigDecimal(fatText);
 
-                bodyMetricService.saveMetric(UiSession.getUserId(), date, weight, bodyFat);
+                long userId = UiSession.getUserId();
+                bodyMetricService.saveMetric(userId, date, weight, bodyFat);
+                // 体重单点维护：同步用户资料里的体重，个人中心与目标页读到的都是最新值
+                userService.updateWeight(userId, weight);
                 showAlert("身体数据已保存！");
                 // 按当前选中的页签与日期范围重新加载折线
                 if (currentTab != null && currentStart != null && currentEnd != null) {
@@ -208,7 +267,7 @@ public class StatsController {
         alert.showAndWait();
     }
 
-    // 查询指定日期范围内的体重记录并绘制折线
+    // 记录当前时间范围，刷新时间页签的高亮样式后按当前指标重绘折线
     private void loadRange(Button activeTab, LocalDate startDate, LocalDate endDate) {
         currentTab = activeTab;
         currentStart = startDate;
@@ -219,11 +278,31 @@ public class StatsController {
         if (!activeTab.getStyleClass().contains("active")) {
             activeTab.getStyleClass().add("active");
         }
+        renderChart();
+    }
+
+    // 按当前选中的指标绘制折线
+    private void renderChart() {
+        chartAnnotation.setVisible(false);
+        weightLine.getData().clear();
+        if ("运动".equals(currentMetric)) {
+            renderExerciseChart();
+        } else if ("热量".equals(currentMetric)) {
+            renderCaloriesChart();
+        } else {
+            renderWeightChart();
+        }
+    }
+
+    // 体重折线：数据来自 body_metric 表
+    private void renderWeightChart() {
+        chartTitle.setText("体重变化（kg）");
+        legendLabel.setText("体重（kg）");
 
         List<BodyMetric> metricList = new ArrayList<>();
         try {
             metricList = bodyMetricService.getRange(
-                    UiSession.getUserId(), startDate, endDate);
+                    UiSession.getUserId(), currentStart, currentEnd);
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -235,9 +314,6 @@ public class StatsController {
                 weightList.add(metric);
             }
         }
-
-        chartAnnotation.setVisible(false);
-        weightLine.getData().clear();
 
         if (weightList.isEmpty()) {
             xAxis.setCategories(FXCollections.observableArrayList());
@@ -268,30 +344,134 @@ public class StatsController {
             upper = lower + 4;
         }
         double tickUnit = (upper - lower) <= 6 ? 1 : ((upper - lower) <= 12 ? 2 : 5);
+        applyAxis(labels, lower, upper, tickUnit);
+        applySeries("体重（kg）", labels, values);
+
+        int lastIndex = values.length - 1;
+        placeAnnotation(String.format("%.1f kg", values[lastIndex]),
+                values[lastIndex], lastIndex, values.length);
+    }
+
+    // 运动时长折线：按天汇总 exercise_record.duration
+    private void renderExerciseChart() {
+        chartTitle.setText("每日运动时长（分钟）");
+        legendLabel.setText("运动时长（分钟）");
+
+        Map<LocalDate, Integer> durationMap = new HashMap<>();
+        try {
+            durationMap = exerciseService.getDailyDurationRange(
+                    UiSession.getUserId(), currentStart, currentEnd);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        if (durationMap == null || durationMap.isEmpty()) {
+            xAxis.setCategories(FXCollections.observableArrayList());
+            return;
+        }
+
+        List<LocalDate> days = sample(allDays(currentStart, currentEnd), 7);
+        DateTimeFormatter labelFormatter = DateTimeFormatter.ofPattern("M/d");
+        String[] labels = new String[days.size()];
+        double[] values = new double[days.size()];
+        double max = 0;
+
+        for (int i = 0; i < days.size(); i++) {
+            LocalDate day = days.get(i);
+            labels[i] = day.format(labelFormatter);
+            Integer minutes = durationMap.get(day);
+            values[i] = minutes == null ? 0 : minutes;
+            max = Math.max(max, values[i]);
+        }
+
+        double upper = Math.max(30, Math.ceil(max / 15.0) * 15);
+        double tickUnit = upper <= 60 ? 15 : (upper <= 120 ? 30 : 60);
+        applyAxis(labels, 0, upper, tickUnit);
+        applySeries("运动时长（分钟）", labels, values);
+
+        int lastIndex = values.length - 1;
+        placeAnnotation(String.format("%.0f 分钟", values[lastIndex]),
+                values[lastIndex], lastIndex, values.length);
+    }
+
+    // 摄入热量折线：按天汇总 diet_record.calories
+    private void renderCaloriesChart() {
+        chartTitle.setText("每日摄入热量（千卡）");
+        legendLabel.setText("摄入热量（千卡）");
+
+        Map<LocalDate, BigDecimal> calorieMap = new HashMap<>();
+        try {
+            calorieMap = dietService.getDailyCaloriesRange(
+                    UiSession.getUserId(), currentStart, currentEnd);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        if (calorieMap == null || calorieMap.isEmpty()) {
+            xAxis.setCategories(FXCollections.observableArrayList());
+            return;
+        }
+
+        List<LocalDate> days = sample(allDays(currentStart, currentEnd), 7);
+        DateTimeFormatter labelFormatter = DateTimeFormatter.ofPattern("M/d");
+        String[] labels = new String[days.size()];
+        double[] values = new double[days.size()];
+        double max = 0;
+
+        for (int i = 0; i < days.size(); i++) {
+            LocalDate day = days.get(i);
+            labels[i] = day.format(labelFormatter);
+            BigDecimal calories = calorieMap.get(day);
+            values[i] = calories == null ? 0 : calories.doubleValue();
+            max = Math.max(max, values[i]);
+        }
+
+        double upper = Math.max(500, Math.ceil(max / 500.0) * 500);
+        double tickUnit = upper <= 2000 ? 500 : 1000;
+        applyAxis(labels, 0, upper, tickUnit);
+        applySeries("摄入热量（千卡）", labels, values);
+
+        int lastIndex = values.length - 1;
+        placeAnnotation(String.format("%.0f 千卡", values[lastIndex]),
+                values[lastIndex], lastIndex, values.length);
+    }
+
+    // 统一设置 x 轴标签与 y 轴范围
+    private void applyAxis(String[] labels, double lower, double upper, double tickUnit) {
         xAxis.setCategories(FXCollections.observableArrayList(Arrays.asList(labels)));
         yAxis.setAutoRanging(false);
         yAxis.setLowerBound(lower);
         yAxis.setUpperBound(upper);
         yAxis.setTickUnit(tickUnit);
+    }
 
+    // 统一填充折线数据
+    private void applySeries(String name, String[] labels, double[] values) {
         XYChart.Series<String, Number> series = new XYChart.Series<>();
-        series.setName("体重（kg）");
+        series.setName(name);
         for (int i = 0; i < labels.length; i++) {
             series.getData().add(new XYChart.Data<>(labels[i], values[i]));
         }
         weightLine.getData().setAll(series);
+    }
 
-        // 折线渲染完成后，把最后一个点的数值气泡定位到对应坐标上方
-        int lastIndex = values.length - 1;
-        placeAnnotation(values[lastIndex], lastIndex, values.length);
+    // 生成起止日期之间的每一天（含首尾）
+    private List<LocalDate> allDays(LocalDate start, LocalDate end) {
+        List<LocalDate> days = new ArrayList<>();
+        LocalDate day = start;
+        while (!day.isAfter(end)) {
+            days.add(day);
+            day = day.plusDays(1);
+        }
+        return days;
     }
 
     // 均匀抽取最多 maxCount 个点（保留首尾）
-    private List<BodyMetric> sample(List<BodyMetric> list, int maxCount) {
+    private <T> List<T> sample(List<T> list, int maxCount) {
         if (list.size() <= maxCount) {
             return list;
         }
-        List<BodyMetric> result = new ArrayList<>();
+        List<T> result = new ArrayList<>();
         for (int i = 0; i < maxCount; i++) {
             int index = (int) Math.round(i * (list.size() - 1) / (double) (maxCount - 1));
             result.add(list.get(index));
@@ -299,13 +479,14 @@ public class StatsController {
         return result;
     }
 
-    private void placeAnnotation(double value, int index, int count) {
+    // 折线渲染完成后，把最后一个点的数值气泡定位到对应坐标上方
+    private void placeAnnotation(String text, double value, int index, int count) {
         Platform.runLater(() -> {
             Node plot = weightLine.lookup(".chart-plot-background");
             if (plot == null) {
                 return;
             }
-            chartAnnotation.setText(String.format("%.1f kg", value));
+            chartAnnotation.setText(text);
             chartAnnotation.setVisible(true);
             chartAnnotation.applyCss();
             chartAnnotation.autosize();

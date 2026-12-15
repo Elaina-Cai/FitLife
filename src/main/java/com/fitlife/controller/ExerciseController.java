@@ -34,6 +34,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.TemporalAdjusters;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -120,15 +121,17 @@ public class ExerciseController {
         }
     }
 
-    // 运动推荐列表：内容来自 exercise_template 表，消耗按 MET × 体重 × 时长实时计算
+    // 运动推荐列表：内容来自 exercise_template 表，按用户目标方向过滤，消耗按 MET × 体重 × 时长实时计算
     private void fillRecommendations() {
         recommendList.getChildren().clear();
 
         List<ExerciseTemplate> templateList;
         BigDecimal weight = null;
+        FitnessGoal goal = null;
         try {
             templateList = exerciseTemplateService.getAll();
             weight = exerciseService.getCurrentWeight(UiSession.getUserId());
+            goal = goalService.getGoal(UiSession.getUserId());
         } catch (Exception e) {
             e.printStackTrace();
             Label error = new Label("读取运动推荐失败，请检查数据库连接！");
@@ -144,7 +147,29 @@ public class ExerciseController {
             return;
         }
 
-        for (ExerciseTemplate template : templateList) {
+        // 按目标方向（减脂 / 维持 / 增肌）过滤模板；未设置方向或没有匹配项时展示全部
+        String goalType = goal == null || goal.getGoalType() == null
+                ? null : goal.getGoalType().trim();
+        List<ExerciseTemplate> filteredList = new ArrayList<>();
+        if (goalType != null && !goalType.isEmpty()) {
+            for (ExerciseTemplate template : templateList) {
+                if (goalType.equals(template.getGoalMode())) {
+                    filteredList.add(template);
+                }
+            }
+        }
+        if (filteredList.isEmpty()) {
+            filteredList.addAll(templateList);
+        }
+
+        Label hint = new Label(goalType == null || goalType.isEmpty()
+                ? "尚未设置目标方向，为你展示全部推荐"
+                : "按目标方向「" + goalType + "」为你推荐");
+        hint.getStyleClass().add("card-subtitle");
+        hint.setPadding(new Insets(0, 4, 4, 4));
+        recommendList.getChildren().add(hint);
+
+        for (ExerciseTemplate template : filteredList) {
             HBox row = new HBox();
             row.getStyleClass().add("record-item");
             row.setAlignment(Pos.CENTER_LEFT);

@@ -42,6 +42,7 @@ public class ExerciseTemplateDAO {
         template.setDuration(rs.getInt("duration"));
         template.setDescription(rs.getString("description"));
         template.setImageName(rs.getString("image_name"));
+        template.setGoalMode(rs.getString("goal_mode"));
         template.setSortOrder(rs.getInt("sort_order"));
 
         return template;

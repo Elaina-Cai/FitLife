@@ -1,6 +1,10 @@
 package com.fitlife.controller;
 
+import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
+import javafx.collections.ObservableList;
+import javafx.scene.Node;
+import javafx.scene.chart.PieChart;
 import javafx.scene.control.Dialog;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
@@ -50,6 +54,22 @@ public final class UiUtil {
                 () -> imageView.getLayoutBounds().getHeight(),
                 imageView.layoutBoundsProperty()));
         imageView.setClip(clip);
+    }
+
+    /**
+     * 给饼图各切片显式上色：PieChart 重新 setData 后 default-color 索引会错位导致配色漂移，
+     * 这里在数据渲染完成后直接给切片节点写入颜色。
+     */
+    public static void applyPieColors(PieChart chart, String... colors) {
+        Platform.runLater(() -> {
+            ObservableList<PieChart.Data> dataList = chart.getData();
+            for (int i = 0; i < dataList.size() && i < colors.length; i++) {
+                Node node = dataList.get(i).getNode();
+                if (node != null) {
+                    node.setStyle("-fx-pie-color: " + colors[i] + ";");
+                }
+            }
+        });
     }
 
     public static void setCircle(ImageView imageView, String fileName) {

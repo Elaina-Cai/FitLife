@@ -11,6 +11,7 @@ public class ExerciseTemplate {
     private Integer duration;
     private String description;
     private String imageName;
+    private String goalMode;
     private Integer sortOrder;
 
     public ExerciseTemplate() {
@@ -62,6 +63,14 @@ public class ExerciseTemplate {
 
     public void setImageName(String imageName) {
         this.imageName = imageName;
+    }
+
+    public String getGoalMode() {
+        return goalMode;
+    }
+
+    public void setGoalMode(String goalMode) {
+        this.goalMode = goalMode;
     }
 
     public Integer getSortOrder() {

@@ -264,6 +264,38 @@ public class ExerciseRecordDAO {
         return dateList;
     }
 
+    // 按天汇总日期范围内的运动时长（分钟），返回 日期 -> 总时长
+    public java.util.Map<java.time.LocalDate, Integer> findDailyDurationByUserIdAndDateRange(
+            Long userId, java.time.LocalDate startDate, java.time.LocalDate endDate
+    ) throws SQLException {
+
+        java.util.Map<java.time.LocalDate, Integer> durationMap = new java.util.LinkedHashMap<>();
+
+        String sql = "SELECT exercise_date, SUM(duration) AS total_duration " +
+                "FROM exercise_record " +
+                "WHERE user_id = ? AND exercise_date BETWEEN ? AND ? " +
+                "GROUP BY exercise_date ORDER BY exercise_date";
+
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setLong(1, userId);
+            ps.setDate(2, java.sql.Date.valueOf(startDate));
+            ps.setDate(3, java.sql.Date.valueOf(endDate));
+
+            try (ResultSet rs = ps.executeQuery()) {
+
+                while (rs.next()) {
+                    durationMap.put(
+                            rs.getDate("exercise_date").toLocalDate(),
+                            rs.getInt("total_duration"));
+                }
+            }
+        }
+
+        return durationMap;
+    }
+
     // 统计用户某一天的运动消耗（千卡），没有可计算的记录时返回 null
     public java.math.BigDecimal sumCaloriesByUserIdAndDate(
             Long userId, java.time.LocalDate exerciseDate

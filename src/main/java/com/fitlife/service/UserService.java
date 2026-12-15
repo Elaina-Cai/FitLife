@@ -160,6 +160,22 @@ public class UserService {
         return userDAO.updateProfile(id, height, weight, age, gender);
     }
 
+    // 只更新体重（统计页记录体重时同步，保持与 body_metric 一致）
+    public boolean updateWeight(Long id, BigDecimal weight) throws SQLException {
+
+        if (id == null || id <= 0) {
+            throw new IllegalArgumentException("用户 ID 不合法！");
+        }
+
+        if (weight == null
+                || weight.compareTo(new BigDecimal("20")) < 0
+                || weight.compareTo(new BigDecimal("300")) > 0) {
+            throw new IllegalArgumentException("体重必须在 20 到 300 kg 之间！");
+        }
+
+        return userDAO.updateWeight(id, weight);
+    }
+
     // 修改密码（需要校验原密码）
     public boolean changePassword(
             Long id,

@@ -50,6 +50,7 @@ CREATE TABLE IF NOT EXISTS exercise_template (
     duration INT NOT NULL,
     description VARCHAR(100),
     image_name VARCHAR(100) DEFAULT NULL,
+    goal_mode VARCHAR(10) NOT NULL DEFAULT '通用',
     sort_order INT NOT NULL DEFAULT 0,
     CONSTRAINT chk_template_duration CHECK (duration > 0)
     ) ENGINE=InnoDB;
@@ -110,6 +111,8 @@ CREATE TABLE IF NOT EXISTS fitness_goal (
                                            goal_name VARCHAR(50) DEFAULT '减脂塑形',
     start_date DATE DEFAULT NULL,
     end_date DATE DEFAULT NULL,
+    goal_type VARCHAR(10) DEFAULT NULL,
+    target_weight DECIMAL(5,2) DEFAULT NULL,
     weekly_exercise_days INT NOT NULL DEFAULT 3,
     daily_exercise_minutes INT NOT NULL DEFAULT 30,
     daily_calories_goal DECIMAL(10,2) NOT NULL DEFAULT 0,

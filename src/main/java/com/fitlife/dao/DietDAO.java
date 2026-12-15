@@ -254,6 +254,38 @@ public class DietDAO {
         }
     }
 
+    // 按天汇总日期范围内的摄入热量（千卡），返回 日期 -> 总热量
+    public java.util.Map<java.time.LocalDate, java.math.BigDecimal> findDailyCaloriesByUserIdAndDateRange(
+            Long userId, java.time.LocalDate startDate, java.time.LocalDate endDate
+    ) throws SQLException {
+
+        java.util.Map<java.time.LocalDate, java.math.BigDecimal> calorieMap = new java.util.LinkedHashMap<>();
+
+        String sql = "SELECT record_date, SUM(calories) AS total_calories " +
+                "FROM diet_record " +
+                "WHERE user_id = ? AND record_date BETWEEN ? AND ? " +
+                "GROUP BY record_date ORDER BY record_date";
+
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setLong(1, userId);
+            ps.setDate(2, java.sql.Date.valueOf(startDate));
+            ps.setDate(3, java.sql.Date.valueOf(endDate));
+
+            try (ResultSet rs = ps.executeQuery()) {
+
+                while (rs.next()) {
+                    calorieMap.put(
+                            rs.getDate("record_date").toLocalDate(),
+                            rs.getBigDecimal("total_calories"));
+                }
+            }
+        }
+
+        return calorieMap;
+    }
+
     // 将结果集当前行映射为 DietRecord 对象
     private DietRecord mapRow(ResultSet rs) throws SQLException {
 

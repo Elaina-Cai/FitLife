@@ -49,18 +49,23 @@ WHERE NOT EXISTS (SELECT 1 FROM exercise_met WHERE name = '其他');
 -- 2. 运动推荐模板（推荐页内容入库，按名称去重）
 -- =========================================================
 
-INSERT INTO exercise_template (name, category, duration, description, image_name, sort_order)
-SELECT '慢跑', '有氧', 30, '提升心肺耐力', 'exercise-run.png', 1 FROM DUAL
+INSERT INTO exercise_template (name, category, duration, description, image_name, goal_mode, sort_order)
+SELECT '慢跑', '有氧', 30, '提升心肺耐力', 'exercise-run.png', '减脂', 1 FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM exercise_template WHERE name = '慢跑');
-INSERT INTO exercise_template (name, category, duration, description, image_name, sort_order)
-SELECT '力量训练', '力量', 45, '增强肌肉力量', 'exercise-strength.png', 2 FROM DUAL
+INSERT INTO exercise_template (name, category, duration, description, image_name, goal_mode, sort_order)
+SELECT '力量训练', '力量', 45, '增强肌肉力量', 'exercise-strength.png', '增肌', 2 FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM exercise_template WHERE name = '力量训练');
-INSERT INTO exercise_template (name, category, duration, description, image_name, sort_order)
-SELECT '瑜伽拉伸', '瑜伽', 30, '放松身心提高柔韧', 'exercise-yoga.png', 3 FROM DUAL
+INSERT INTO exercise_template (name, category, duration, description, image_name, goal_mode, sort_order)
+SELECT '瑜伽拉伸', '瑜伽', 30, '放松身心提高柔韧', 'exercise-yoga.png', '维持', 3 FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM exercise_template WHERE name = '瑜伽拉伸');
-INSERT INTO exercise_template (name, category, duration, description, image_name, sort_order)
-SELECT '跳绳', '有氧', 15, '高效燃脂', 'exercise-run.png', 4 FROM DUAL
+INSERT INTO exercise_template (name, category, duration, description, image_name, goal_mode, sort_order)
+SELECT '跳绳', '有氧', 15, '高效燃脂', 'exercise-run.png', '减脂', 4 FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM exercise_template WHERE name = '跳绳');
+
+-- 兼容升级前已存在的模板行：补齐适用目标方向
+UPDATE exercise_template SET goal_mode = '减脂' WHERE name IN ('慢跑', '跳绳');
+UPDATE exercise_template SET goal_mode = '增肌' WHERE name = '力量训练';
+UPDATE exercise_template SET goal_mode = '维持' WHERE name = '瑜伽拉伸';
 
 -- =========================================================
 -- 3. 食物基础数据（按食物名去重，可重复执行）
@@ -214,10 +219,12 @@ WHERE u.username = 'testuser';
 
 -- 5.5 健身目标（每个用户一条）
 INSERT INTO fitness_goal
-(user_id, goal_name, start_date, end_date, weekly_exercise_days, daily_exercise_minutes,
+(user_id, goal_name, start_date, end_date, goal_type, target_weight,
+ weekly_exercise_days, daily_exercise_minutes,
  daily_calories_goal, daily_protein_goal, daily_carbohydrate_goal, daily_fat_goal)
 SELECT u.id, '减脂塑形',
        DATE_SUB(@today, INTERVAL 60 DAY), DATE_ADD(@today, INTERVAL 30 DAY),
+       '减脂', 50.00,
        4, 60, 2000, 100, 250, 60
 FROM user u
 WHERE u.username = 'testuser'
@@ -225,6 +232,8 @@ ON DUPLICATE KEY UPDATE
     goal_name = VALUES(goal_name),
     start_date = VALUES(start_date),
     end_date = VALUES(end_date),
+    goal_type = VALUES(goal_type),
+    target_weight = VALUES(target_weight),
     weekly_exercise_days = VALUES(weekly_exercise_days),
     daily_exercise_minutes = VALUES(daily_exercise_minutes),
     daily_calories_goal = VALUES(daily_calories_goal),

@@ -29,5 +29,17 @@ public class EnergyCalculatorTest {
 
         System.out.println("未知项目（类型有氧）MET=" + metService.getMet("随便动动", "有氧"));
         System.out.println("缺体重时消耗=" + metService.calculateCalories(met, null, 45));
+
+        // 目标体重：减脂按每周 0.5% 下降且不低于 BMI 18.5，增肌按每周 0.25% 上升，维持不变
+        double cutTarget = EnergyCalculator.suggestTargetWeight(52.5, 165, 12, "减脂");
+        double gainTarget = EnergyCalculator.suggestTargetWeight(52.5, 165, 12, "增肌");
+        double keepTarget = EnergyCalculator.suggestTargetWeight(52.5, 165, 12, "维持");
+        System.out.printf("目标体重（12 周）：减脂=%.2f kg，增肌=%.2f kg，维持=%.2f kg%n",
+                cutTarget, gainTarget, keepTarget);
+
+        boolean cutOk = Math.abs(cutTarget - 50.37) < 0.02 && cutTarget < 52.5;
+        boolean gainOk = Math.abs(gainTarget - 54.075) < 0.01;
+        boolean keepOk = Math.abs(keepTarget - 52.5) < 0.001;
+        System.out.println("目标体重校验：" + (cutOk && gainOk && keepOk ? "通过" : "失败"));
     }
 }

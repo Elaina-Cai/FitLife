@@ -63,6 +63,9 @@ public class HomeController {
     private Label statCaloriesGoal;
 
     @FXML
+    private Label statNetCalories;
+
+    @FXML
     private Label statExercise;
 
     @FXML
@@ -186,6 +189,7 @@ public class HomeController {
                 new PieChart.Data("蛋白质", protein),
                 new PieChart.Data("脂肪", fat)
         ));
+        UiUtil.applyPieColors(nutritionPie, "#46B98C", "#8E84D8", "#F2A65A");
 
         // 今日运动（消耗来自 exercise_record.calories 汇总，没有可计算的记录时显示 --）
         boolean hasExerciseGoal = goal != null && goal.getDailyExerciseMinutes() != null
@@ -200,6 +204,17 @@ public class HomeController {
             todayCalories.setText("消耗 -- 千卡");
         } else {
             todayCalories.setText("消耗 " + Math.round(exerciseCalories.doubleValue()) + " 千卡");
+        }
+
+        // 净摄入 = 今日摄入 - 今日运动消耗；没有运动消耗时等于摄入
+        if (exerciseMinutes <= 0) {
+            statNetCalories.setText("净摄入 " + caloriesShown + " 千卡");
+        } else if (exerciseCalories == null) {
+            statNetCalories.setText("净摄入 -- 千卡");
+        } else {
+            double net = (calories == null ? 0 : calories.doubleValue())
+                    - exerciseCalories.doubleValue();
+            statNetCalories.setText("净摄入 " + Math.round(net) + " 千卡");
         }
 
         // 体重：优先取最近一条身体指标，没有则取用户资料里的体重
@@ -322,6 +337,14 @@ public class HomeController {
                 }
             } else {
                 lines.add("• 今日已摄入 " + caloriesShown + " 千卡，尚未设置每日热量目标");
+            }
+
+            // 净摄入：摄入 - 运动消耗
+            if (exerciseMinutes > 0 && exerciseCalories != null) {
+                long net = Math.round((calories == null ? 0 : calories.doubleValue())
+                        - exerciseCalories.doubleValue());
+                lines.add("• 今日净摄入约 " + net + " 千卡（已扣除运动消耗 "
+                        + Math.round(exerciseCalories.doubleValue()) + " 千卡）");
             }
 
             boolean hasExerciseGoal = goal != null && goal.getDailyExerciseMinutes() != null

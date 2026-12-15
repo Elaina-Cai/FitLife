@@ -278,6 +278,29 @@ public class ExerciseService {
         return thisWeekDuration - lastWeekDuration;
     }
 
+    // 按天汇总日期范围内的运动时长（分钟），返回 日期 -> 总时长
+    public java.util.Map<java.time.LocalDate, Integer> getDailyDurationRange(
+            Long userId,
+            java.time.LocalDate startDate,
+            java.time.LocalDate endDate
+    ) throws SQLException {
+
+        if (userId == null || userId <= 0) {
+            throw new IllegalArgumentException("用户 ID 不合法！");
+        }
+
+        if (startDate == null || endDate == null) {
+            throw new IllegalArgumentException("查询日期不能为空！");
+        }
+
+        if (startDate.isAfter(endDate)) {
+            throw new IllegalArgumentException("开始日期不能晚于结束日期！");
+        }
+
+        return exerciseRecordDAO.findDailyDurationByUserIdAndDateRange(
+                userId, startDate, endDate);
+    }
+
     // 取用户当前体重：优先最近一条身体指标，没有则取 user 表资料体重，都没有返回 null
     public BigDecimal getCurrentWeight(Long userId) throws SQLException {
 

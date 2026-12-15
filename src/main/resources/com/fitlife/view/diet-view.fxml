@@ -43,6 +43,7 @@
                         <Label fx:id="statCalories" text="1280" styleClass="stat-value, stat-value-purple"/>
                         <Label text="千卡" styleClass="stat-unit"/>
                     </HBox>
+                    <Label fx:id="statNetCalories" text="净摄入 937 千卡" styleClass="stat-extra"/>
                 </VBox>
             </HBox>
 

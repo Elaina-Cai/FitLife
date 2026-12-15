@@ -48,12 +48,44 @@ public class FitnessGoalService {
         );
     }
 
-    // 保存健身目标（含目标名称与周期）
+    // 保存健身目标（含目标名称与周期，不带目标方向与目标体重）
     public boolean saveGoal(
             Long userId,
             String goalName,
             LocalDate startDate,
             LocalDate endDate,
+            Integer weeklyExerciseDays,
+            Integer dailyExerciseMinutes,
+            BigDecimal dailyCaloriesGoal,
+            BigDecimal dailyProteinGoal,
+            BigDecimal dailyCarbohydrateGoal,
+            BigDecimal dailyFatGoal
+    ) throws SQLException {
+
+        return saveGoal(
+                userId,
+                goalName,
+                startDate,
+                endDate,
+                null,
+                null,
+                weeklyExerciseDays,
+                dailyExerciseMinutes,
+                dailyCaloriesGoal,
+                dailyProteinGoal,
+                dailyCarbohydrateGoal,
+                dailyFatGoal
+        );
+    }
+
+    // 保存健身目标（含目标方向与目标体重，完整参数）
+    public boolean saveGoal(
+            Long userId,
+            String goalName,
+            LocalDate startDate,
+            LocalDate endDate,
+            String goalType,
+            BigDecimal targetWeight,
             Integer weeklyExerciseDays,
             Integer dailyExerciseMinutes,
             BigDecimal dailyCaloriesGoal,
@@ -82,6 +114,21 @@ public class FitnessGoalService {
 
         if (startDate.isAfter(endDate)) {
             throw new IllegalArgumentException("开始日期不能晚于结束日期！");
+        }
+
+        if (goalType != null && !goalType.trim().isEmpty()) {
+            goalType = goalType.trim();
+            if (!"减脂".equals(goalType) && !"维持".equals(goalType) && !"增肌".equals(goalType)) {
+                throw new IllegalArgumentException("目标方向只能填写减脂、维持或增肌！");
+            }
+        } else {
+            goalType = null;
+        }
+
+        if (targetWeight != null
+                && (targetWeight.compareTo(new BigDecimal("20")) < 0
+                || targetWeight.compareTo(new BigDecimal("300")) > 0)) {
+            throw new IllegalArgumentException("目标体重必须在 20 到 300 kg 之间！");
         }
 
         if (weeklyExerciseDays == null
@@ -118,6 +165,8 @@ public class FitnessGoalService {
         goal.setGoalName(goalName);
         goal.setStartDate(startDate);
         goal.setEndDate(endDate);
+        goal.setGoalType(goalType);
+        goal.setTargetWeight(targetWeight);
         goal.setWeeklyExerciseDays(weeklyExerciseDays);
         goal.setDailyExerciseMinutes(dailyExerciseMinutes);
         goal.setDailyCaloriesGoal(dailyCaloriesGoal);
