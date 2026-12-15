@@ -6,6 +6,7 @@ import com.fitlife.service.AiAnalysisService;
 import com.fitlife.service.AiConfigService;
 import com.fitlife.service.AiHistoryService;
 import com.fitlife.util.MarkdownUtil;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
@@ -65,7 +66,11 @@ public class AiController {
 
     // 当前选中的分析类型
     private String currentType = AiAnalysisService.TYPE_ALL;
-    private boolean analyzing = false;
+    private volatile boolean analyzing = false;
+
+    // 流式输出缓冲：后台线程产生的增量文本先攒起来，再合并刷新到界面，避免每个字都触发一次 UI 更新
+    private final StringBuilder streamBuffer = new StringBuilder();
+    private volatile boolean flushScheduled = false;
 
     @FXML
     private void initialize() {
@@ -258,7 +263,7 @@ public class AiController {
         currentType = type;
     }
 
-    // 开始分析：后台线程请求模型，完成后回到 FX 线程更新界面
+    // 开始分析：后台线程流式请求模型，增量内容实时追加到结果区，完成后做一次 Markdown 清理
     @FXML
     private void analyze() {
         if (analyzing) {
@@ -268,29 +273,43 @@ public class AiController {
         String type = currentType;
 
         analyzing = true;
+        synchronized (streamBuffer) {
+            streamBuffer.setLength(0);
+        }
+        flushScheduled = false;
         analyzeButton.setDisable(true);
         analyzeButton.setText("分析中…");
-        analysisStatus.setText("正在请求模型生成建议，请稍候（本地模型可能需要几十秒）…");
+        analysisStatus.setText("正在请求模型生成建议，流式输出中…");
         analysisStatus.setStyle("-fx-font-size: 12px; -fx-text-fill: #4A5A50;");
         resultArea.setText("");
 
         Task<String> task = new Task<>() {
             @Override
             protected String call() throws Exception {
-                return analysisService.analyze(userId, type);
+                return analysisService.analyzeStream(userId, type, AiController.this::appendStreamDelta);
             }
         };
         task.setOnSucceeded(e -> {
             analyzing = false;
+            flushScheduled = false;
+            synchronized (streamBuffer) {
+                streamBuffer.setLength(0);
+            }
             analyzeButton.setDisable(false);
             analyzeButton.setText("开始分析");
-            // 模型回复可能带有 Markdown 标记，展示前做轻量清理
+            // 模型回复可能带有 Markdown 标记，流式结束后统一清理并展示完整内容
             resultArea.setText(MarkdownUtil.renderForTextArea(task.getValue()));
+            resultArea.positionCaret(resultArea.getLength());
+            resultArea.setScrollTop(Double.MAX_VALUE);
             analysisStatus.setText("分析完成 · " + type + " · 内容由 AI 生成，仅供参考");
             analysisStatus.setStyle("-fx-font-size: 12px; -fx-text-fill: #35A56B;");
         });
         task.setOnFailed(e -> {
             analyzing = false;
+            flushScheduled = false;
+            synchronized (streamBuffer) {
+                streamBuffer.setLength(0);
+            }
             analyzeButton.setDisable(false);
             analyzeButton.setText("开始分析");
             Throwable ex = task.getException();
@@ -305,6 +324,39 @@ public class AiController {
         Thread thread = new Thread(task, "ai-analysis");
         thread.setDaemon(true);
         thread.start();
+    }
+
+    // 流式回调（后台线程调用）：把增量文本合并后切回 FX 线程追加到结果区
+    private void appendStreamDelta(String delta) {
+        if (delta == null || delta.isEmpty()) {
+            return;
+        }
+        synchronized (streamBuffer) {
+            streamBuffer.append(delta);
+        }
+        if (flushScheduled) {
+            return;
+        }
+        flushScheduled = true;
+        Platform.runLater(() -> {
+            flushScheduled = false;
+            if (!analyzing) {
+                synchronized (streamBuffer) {
+                    streamBuffer.setLength(0);
+                }
+                return;
+            }
+            String pending;
+            synchronized (streamBuffer) {
+                pending = streamBuffer.toString();
+                streamBuffer.setLength(0);
+            }
+            if (!pending.isEmpty()) {
+                resultArea.appendText(pending);
+                resultArea.positionCaret(resultArea.getLength());
+                resultArea.setScrollTop(Double.MAX_VALUE);
+            }
+        });
     }
 
     // 复制分析结果到剪贴板

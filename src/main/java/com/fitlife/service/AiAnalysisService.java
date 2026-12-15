@@ -18,6 +18,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * AI 分析服务：把用户的真实数据（资料、目标、今日饮食/运动、体重趋势）整理成快照，
@@ -260,6 +261,59 @@ public class AiAnalysisService {
                 buildSystemPrompt(),
                 userPrompt
         );
+        // 保存本次分析结果到历史记录（写入失败不影响结果返回）
+        aiHistoryService.save(userId, analysisType, config.getModel(), content);
+        return content;
+    }
+
+    /**
+     * 流式分析：边生成边通过 onDelta 回调增量文本，返回完整内容并保存历史记录。
+     * 如果服务端不支持流式参数，会自动回退到一次性请求，并把完整结果回调一次。
+     */
+    public String analyzeStream(Long userId, String analysisType, Consumer<String> onDelta) throws Exception {
+
+        AiConfig config = aiConfigService.getConfig(userId);
+        if (config == null || config.getBaseUrl() == null || config.getBaseUrl().trim().isEmpty()) {
+            throw new IllegalArgumentException("请先在「AI 模型设置」中填写接口地址并选择模型！");
+        }
+        if (config.getModel() == null || config.getModel().trim().isEmpty()) {
+            throw new IllegalArgumentException("请先在「AI 模型设置」中选择或填写模型名称！");
+        }
+
+        String userPrompt = buildUserPrompt(userId, analysisType);
+        String content;
+        try {
+            content = aiService.chatStream(
+                    config.getBaseUrl(),
+                    config.getApiKey(),
+                    config.getModel(),
+                    buildSystemPrompt(),
+                    userPrompt,
+                    onDelta
+            );
+        } catch (java.io.IOException e) {
+            String message = e.getMessage() == null ? "" : e.getMessage();
+            boolean maybeUnsupported = message.contains("HTTP 400")
+                    || message.contains("HTTP 404")
+                    || message.contains("HTTP 405")
+                    || message.contains("HTTP 422")
+                    || message.contains("返回内容为空");
+            if (!maybeUnsupported) {
+                throw e;
+            }
+            // 个别接口不支持 stream 参数或返回非流式内容时回退到普通请求
+            content = aiService.chat(
+                    config.getBaseUrl(),
+                    config.getApiKey(),
+                    config.getModel(),
+                    buildSystemPrompt(),
+                    userPrompt
+            );
+            if (onDelta != null && content != null) {
+                onDelta.accept(content);
+            }
+        }
+
         // 保存本次分析结果到历史记录（写入失败不影响结果返回）
         aiHistoryService.save(userId, analysisType, config.getModel(), content);
         return content;

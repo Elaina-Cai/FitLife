@@ -2,7 +2,10 @@ package com.fitlife.service;
 
 import com.fitlife.util.JsonUtil;
 
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.net.ConnectException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -17,6 +20,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * AI 接口客户端：基于 OpenAI 兼容协议（/models 检索模型、/chat/completions 对话），
@@ -110,6 +114,159 @@ public class AiService {
         throw new IOException("AI 请求失败：" + String.join("；", new LinkedHashSet<>(errors)));
     }
 
+    /**
+     * 流式对话：发送 stream=true 请求，逐段解析模型回复并通过 onDelta 回调增量文本，
+     * 返回完整回复内容。兼容 OpenAI SSE（data: {...}）、Ollama NDJSON（/api/chat），
+     * 以及不支持流式、直接返回普通 JSON 的接口（此时一次性回调完整内容）。
+     */
+    public String chatStream(
+            String baseUrl,
+            String apiKey,
+            String model,
+            String systemPrompt,
+            String userPrompt,
+            Consumer<String> onDelta
+    ) throws Exception {
+
+        String base = AiConfigService.normalizeBaseUrl(baseUrl);
+        if (model == null || model.trim().isEmpty()) {
+            throw new IllegalArgumentException("请先选择或填写模型名称！");
+        }
+
+        List<String> errors = new ArrayList<>();
+
+        for (String endpoint : chatEndpoints(base)) {
+            try {
+                String body = buildChatBody(endpoint, model.trim(), systemPrompt, userPrompt, true);
+                HttpRequest request = buildRequest(endpoint, apiKey, CHAT_TIMEOUT)
+                        .header("Content-Type", "application/json")
+                        .header("Accept", "text/event-stream, application/x-ndjson, application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8))
+                        .build();
+                HttpResponse<InputStream> response = client.send(
+                        request, HttpResponse.BodyHandlers.ofInputStream());
+                int status = response.statusCode();
+                try (InputStream input = response.body()) {
+                    if (status < 200 || status >= 300) {
+                        String errorBody = new String(input.readAllBytes(), StandardCharsets.UTF_8);
+                        errors.add(describeHttpError(status, errorBody));
+                        continue;
+                    }
+                    String content = readStreamResponse(input, onDelta);
+                    if (content != null && !content.trim().isEmpty()) {
+                        return content.trim();
+                    }
+                    errors.add("模型返回内容为空");
+                }
+            } catch (Exception e) {
+                errors.add(friendlyNetworkError(e));
+            }
+        }
+
+        throw new IOException("AI 请求失败：" + String.join("；", new LinkedHashSet<>(errors)));
+    }
+
+    // 逐行读取流式响应：SSE 的 data: 行、Ollama 的 NDJSON 行或普通 JSON 响应
+    private String readStreamResponse(InputStream input, Consumer<String> onDelta)
+            throws IOException {
+
+        StringBuilder full = new StringBuilder();
+        StringBuilder rawFallback = new StringBuilder();
+        BufferedReader reader = new BufferedReader(new InputStreamReader(input, StandardCharsets.UTF_8));
+        String line;
+
+        while ((line = reader.readLine()) != null) {
+            String trimmed = line.trim();
+            if (trimmed.isEmpty()) {
+                continue;
+            }
+            // OpenAI 兼容的 SSE 事件
+            if (trimmed.startsWith("data:")) {
+                String data = trimmed.substring(5).trim();
+                if (data.isEmpty()) {
+                    continue;
+                }
+                if ("[DONE]".equals(data)) {
+                    break;
+                }
+                String delta = extractStreamDelta(data);
+                if (delta != null && !delta.isEmpty()) {
+                    full.append(delta);
+                    if (onDelta != null) {
+                        onDelta.accept(delta);
+                    }
+                }
+                continue;
+            }
+            // SSE 注释与事件元数据行
+            if (trimmed.startsWith(":") || trimmed.startsWith("event:")
+                    || trimmed.startsWith("id:") || trimmed.startsWith("retry:")) {
+                continue;
+            }
+            // Ollama NDJSON 每行是一个 JSON 对象；非流式响应也可能是一行完整 JSON
+            if (trimmed.startsWith("{")) {
+                try {
+                    String delta = extractStreamDelta(trimmed);
+                    if (delta != null && !delta.isEmpty()) {
+                        // Ollama 流式分片的 message.content 可能自带空格，不能裁剪；
+                        // 不带 done 字段的是普通 JSON 整体响应，去掉首尾空白再回调
+                        String piece = trimmed.contains("\"done\"") ? delta : delta.trim();
+                        if (!piece.isEmpty()) {
+                            full.append(piece);
+                            if (onDelta != null) {
+                                onDelta.accept(piece);
+                            }
+                        }
+                    }
+                    continue;
+                } catch (IllegalArgumentException ignored) {
+                    // 可能是跨多行格式化的 JSON，先累积到兜底缓冲区
+                }
+            }
+            rawFallback.append(line).append('\n');
+        }
+
+        // 兜底：不支持流式、返回多行格式化 JSON 的接口，整体解析一次
+        if (full.length() == 0 && rawFallback.length() > 0) {
+            String raw = rawFallback.toString().trim();
+            if (raw.startsWith("{")) {
+                try {
+                    String content = extractStreamDelta(raw);
+                    if (content != null && !content.trim().isEmpty()) {
+                        String text = content.trim();
+                        full.append(text);
+                        if (onDelta != null) {
+                            onDelta.accept(text);
+                        }
+                    }
+                } catch (IllegalArgumentException ignored) {
+                    // 无法解析时按空内容处理，由上层给出“模型返回内容为空”
+                }
+            }
+        }
+
+        return full.toString();
+    }
+
+    // 从单个流式 JSON 片段中提取增量文本：兼容 OpenAI delta / message 与 Ollama message
+    private String extractStreamDelta(String json) {
+        Object root = JsonUtil.parse(json);
+        Object content = JsonUtil.getByPath(root, "choices.0.delta.content");
+        if (content == null) {
+            content = JsonUtil.getByPath(root, "choices.0.message.content");
+        }
+        if (content == null) {
+            content = JsonUtil.getByPath(root, "message.content");
+        }
+        if (content == null) {
+            content = JsonUtil.getByPath(root, "choices.0.text");
+        }
+        if (content == null) {
+            content = JsonUtil.getByPath(root, "response");
+        }
+        return content == null ? null : String.valueOf(content);
+    }
+
     // 模型列表接口候选：base 已带 /v1 时只请求 /v1/models；否则依次尝试 /models、/v1/models、Ollama 的 /api/tags
     private List<String> modelEndpoints(String base) {
         List<String> endpoints = new ArrayList<>();
@@ -195,6 +352,10 @@ public class AiService {
 
     // 组装请求体：OpenAI 兼容接口与 Ollama 原生接口的差异只在 temperature 的位置
     private String buildChatBody(String endpoint, String model, String systemPrompt, String userPrompt) {
+        return buildChatBody(endpoint, model, systemPrompt, userPrompt, false);
+    }
+
+    private String buildChatBody(String endpoint, String model, String systemPrompt, String userPrompt, boolean stream) {
         List<Map<String, Object>> messages = new ArrayList<>();
 
         if (systemPrompt != null && !systemPrompt.trim().isEmpty()) {
@@ -212,7 +373,7 @@ public class AiService {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("model", model);
         body.put("messages", messages);
-        body.put("stream", false);
+        body.put("stream", stream);
         if (endpoint.endsWith("/api/chat")) {
             Map<String, Object> options = new LinkedHashMap<>();
             options.put("temperature", 0.7);

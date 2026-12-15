@@ -1,8 +1,10 @@
 package com.fitlife;
 
 import com.fitlife.entity.AiConfig;
+import com.fitlife.entity.AiHistory;
 import com.fitlife.service.AiAnalysisService;
 import com.fitlife.service.AiConfigService;
+import com.fitlife.service.AiHistoryService;
 import com.sun.net.httpserver.HttpServer;
 
 import java.io.IOException;
@@ -10,6 +12,8 @@ import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -101,9 +105,23 @@ public class AiIntegrationTest {
                     && requestBody.get().contains("数据快照") == false
                     && requestBody.get().contains("我的 FitLife 数据"), "请求体包含模型名与用户数据提示词");
             check(requestBody.get().contains("饮食摄入是否合理"), "饮食优化类型带入对应任务指令");
+
+            // 流式分析（服务端返回非流式 JSON 时自动兜底为一次性回调）
+            List<String> deltas = new ArrayList<>();
+            String streamResult = analysisService.analyzeStream(USER_ID, AiAnalysisService.TYPE_EXERCISE, deltas::add);
+            check(streamResult.contains("建议增加蛋白质摄入"), "流式分析返回完整内容");
+            check(!deltas.isEmpty() && String.join("", deltas).contains("建议增加蛋白质摄入"),
+                    "流式分析增量回调拼接正确：" + deltas.size() + " 段");
         } finally {
             server.stop(0);
             configService.clearConfig(USER_ID);
+            // 清理测试产生的 AI 历史记录
+            AiHistoryService historyService = new AiHistoryService();
+            for (AiHistory history : historyService.getRecent(USER_ID, 50)) {
+                if ("mock-model".equals(history.getModel())) {
+                    historyService.delete(history.getId(), USER_ID);
+                }
+            }
         }
 
         check(configService.getConfig(USER_ID) == null, "测试结束后已清除配置");
