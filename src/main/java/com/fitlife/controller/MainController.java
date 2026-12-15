@@ -1,12 +1,9 @@
 package com.fitlife.controller;
 
-import com.fitlife.FitLifeApplication;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
-import javafx.scene.control.ButtonType;
 import javafx.scene.layout.StackPane;
 
 import java.io.IOException;
@@ -141,24 +138,15 @@ public class MainController {
         switchPage("/com/fitlife/view/profile-view.fxml", navProfile);
     }
 
+    // 侧边栏「设置」：打开设置对话框（修改密码 / 关于 / 退出登录）
     @FXML
     private void showSettings() {
-        showProfile();
+        AccountDialogs.showSettingsDialog();
     }
 
     @FXML
     private void logout() {
-        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
-        confirm.setTitle("退出登录");
-        confirm.setHeaderText(null);
-        confirm.setContentText("确定要退出登录吗？");
-        UiUtil.styleDialog(confirm);
-        confirm.showAndWait().ifPresent(button -> {
-            if (button == ButtonType.OK) {
-                UiSession.setCurrentUser(null);
-                FitLifeApplication.showLogin();
-            }
-        });
+        AccountDialogs.logout();
     }
 
     /**

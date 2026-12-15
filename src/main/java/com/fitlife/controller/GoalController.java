@@ -111,7 +111,8 @@ public class GoalController {
         progressPct.setText(pct + "%");
         progressPct2.setText(pct + "%");
         progressDays.setText(String.valueOf(weeklyCount));
-        progressGoalDays.setText("/ 7 天");
+        // 分母与目标里的每周运动天数保持一致
+        progressGoalDays.setText("/ " + weeklyGoal + " 天");
         goalProgress.setProgress(pct / 100.0);
         weeklyRule.setText("每周运动 ≥ " + weeklyGoal + " 次");
 

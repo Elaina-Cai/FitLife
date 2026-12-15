@@ -1092,3 +1092,9 @@
     -fx-border-color: #35A56B;
     -fx-background-color: #FFFFFF;
 }
+
+/* 可点击卡片与食物卡片的手型光标 */
+.clickable-card,
+.food-card {
+    -fx-cursor: hand;
+}

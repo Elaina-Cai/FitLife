@@ -18,8 +18,10 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -55,6 +57,11 @@ public class StatsController {
     private final BodyMetricService bodyMetricService = new BodyMetricService();
 
     private List<Button> tabs;
+
+    // 当前正在查看的页签与日期范围，保存身体数据后按原范围刷新
+    private Button currentTab;
+    private LocalDate currentStart;
+    private LocalDate currentEnd;
 
     @FXML
     private void initialize() {
@@ -123,6 +130,75 @@ public class StatsController {
         });
     }
 
+    // 记录身体数据：录入某天的体重与体脂率（体脂率选填）
+    @FXML
+    private void recordMetric() {
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("记录身体数据");
+        dialog.setHeaderText("填写体重与体脂率（同一天重复保存会覆盖）");
+        UiUtil.styleDialog(dialog);
+
+        BodyMetric latest = null;
+        try {
+            latest = bodyMetricService.getLatest(UiSession.getUserId());
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        DatePicker datePicker = new DatePicker(LocalDate.now());
+        TextField weightField = new TextField(latest == null || latest.getWeight() == null
+                ? "" : latest.getWeight().stripTrailingZeros().toPlainString());
+        weightField.setPromptText("例如 52.5");
+        TextField fatField = new TextField(latest == null || latest.getBodyFat() == null
+                ? "" : latest.getBodyFat().stripTrailingZeros().toPlainString());
+        fatField.setPromptText("选填，例如 23.9");
+
+        GridPane grid = new GridPane();
+        grid.getStyleClass().add("form-grid");
+        grid.setHgap(12);
+        grid.setVgap(10);
+        grid.addRow(0, new Label("日期"), datePicker);
+        grid.addRow(1, new Label("体重（kg）"), weightField);
+        grid.addRow(2, new Label("体脂率（%）"), fatField);
+
+        dialog.getDialogPane().setContent(grid);
+        ButtonType okType = new ButtonType("保存", ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().addAll(
+                okType, new ButtonType("取消", ButtonBar.ButtonData.CANCEL_CLOSE));
+
+        dialog.showAndWait().ifPresent(result -> {
+            if (result != okType) {
+                return;
+            }
+            try {
+                LocalDate date = datePicker.getValue();
+                if (date == null) {
+                    showAlert("请选择记录日期！");
+                    return;
+                }
+                BigDecimal weight = new BigDecimal(weightField.getText().trim());
+                String fatText = fatField.getText() == null ? "" : fatField.getText().trim();
+                BigDecimal bodyFat = fatText.isEmpty() ? null : new BigDecimal(fatText);
+
+                bodyMetricService.saveMetric(UiSession.getUserId(), date, weight, bodyFat);
+                showAlert("身体数据已保存！");
+                // 按当前选中的页签与日期范围重新加载折线
+                if (currentTab != null && currentStart != null && currentEnd != null) {
+                    loadRange(currentTab, currentStart, currentEnd);
+                } else {
+                    showWeek();
+                }
+            } catch (NumberFormatException e) {
+                showAlert("体重和体脂率请输入数字！");
+            } catch (IllegalArgumentException e) {
+                showAlert(e.getMessage());
+            } catch (Exception e) {
+                showAlert("保存失败，请检查数据库连接！");
+                e.printStackTrace();
+            }
+        });
+    }
+
     private void showAlert(String message) {
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
         alert.setTitle("提示");
@@ -134,6 +210,9 @@ public class StatsController {
 
     // 查询指定日期范围内的体重记录并绘制折线
     private void loadRange(Button activeTab, LocalDate startDate, LocalDate endDate) {
+        currentTab = activeTab;
+        currentStart = startDate;
+        currentEnd = endDate;
         for (Button tab : tabs) {
             tab.getStyleClass().remove("active");
         }

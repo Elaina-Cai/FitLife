@@ -14,6 +14,7 @@ import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.chart.BarChart;
+import javafx.scene.chart.NumberAxis;
 import javafx.scene.chart.PieChart;
 import javafx.scene.chart.XYChart;
 import javafx.scene.control.Alert;
@@ -33,7 +34,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * 首页仪表盘控制器：读取今日饮食/运动/目标数据，空数据时使用示例值兜底。
+ * 首页仪表盘控制器：读取今日饮食/运动/目标数据，全部来自后端记录。
  */
 public class HomeController {
 
@@ -242,8 +243,17 @@ public class HomeController {
 
         XYChart.Series<String, Number> series = new XYChart.Series<>();
         String[] dayNames = {"一", "二", "三", "四", "五", "六", "日"};
+        int maxMinutes = 0;
         for (int i = 0; i < 7; i++) {
             series.getData().add(new XYChart.Data<>(dayNames[i], weekMinutes[i]));
+            maxMinutes = Math.max(maxMinutes, weekMinutes[i]);
+        }
+        // y 轴上限随本周最长运动时长动态调整，避免超过 60 分钟的柱子被裁掉
+        if (exerciseBar.getYAxis() instanceof NumberAxis) {
+            NumberAxis axis = (NumberAxis) exerciseBar.getYAxis();
+            int upper = Math.max(60, ((maxMinutes + 14) / 15) * 15);
+            axis.setUpperBound(upper);
+            axis.setTickUnit(upper <= 60 ? 15 : (upper <= 120 ? 30 : 60));
         }
         exerciseBar.setBarGap(0);
         exerciseBar.setCategoryGap(22);
@@ -253,6 +263,16 @@ public class HomeController {
     @FXML
     private void goDiet() {
         MainController.getInstance().navigateToDiet();
+    }
+
+    @FXML
+    private void goExercise() {
+        MainController.getInstance().navigateToExercise();
+    }
+
+    @FXML
+    private void goStats() {
+        MainController.getInstance().navigateToStats();
     }
 
     @FXML

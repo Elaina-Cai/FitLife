@@ -21,6 +21,8 @@
         <!-- ========== 页头 ========== -->
         <HBox styleClass="page-header" alignment="CENTER_LEFT" spacing="14">
             <Label text="数据统计" styleClass="page-title"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button text="＋ 记录体重" styleClass="btn-outline" onAction="#recordMetric"/>
         </HBox>
 
         <!-- ========== 趋势卡 ========== -->

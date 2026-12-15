@@ -217,9 +217,8 @@ public class ExerciseController {
             return;
         }
 
-        int limit = Math.min(4, records.size());
-        for (int i = 0; i < limit; i++) {
-            ExerciseRecord record = records.get(i);
+        // 全部记录都展示出来（按时间倒序由 DAO 返回），页面本身可滚动
+        for (ExerciseRecord record : records) {
             String name = record.getExerciseName() == null ? "运动" : record.getExerciseName();
             String desc = record.getDuration() + " 分钟 · "
                     + Math.round(record.getDuration() * 7.78) + " 千卡";

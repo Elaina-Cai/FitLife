@@ -2,6 +2,7 @@ package com.fitlife.controller;
 
 import com.fitlife.dao.FoodDAO;
 import com.fitlife.entity.Food;
+import com.fitlife.service.DietService;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
@@ -20,6 +21,7 @@ import javafx.scene.layout.RowConstraints;
 import javafx.scene.layout.VBox;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -39,6 +41,7 @@ public class FoodController {
     private GridPane foodGrid;
 
     private final FoodDAO foodDAO = new FoodDAO();
+    private final DietService dietService = new DietService();
 
     private List<Food> allFoods = new ArrayList<>();
 
@@ -148,7 +151,101 @@ public class FoodController {
         calory.getStyleClass().add("food-calory");
 
         card.getChildren().addAll(name, calory);
+
+        // 点击卡片查看营养详情，并可快速加入今日饮食
+        card.setOnMouseClicked(e -> showFoodDetail(food));
         return card;
+    }
+
+    // 食物详情对话框：展示每 100g 营养，并可直接选择餐次与重量加入今日饮食
+    private void showFoodDetail(Food food) {
+        String unit = "牛奶".equals(food.getFoodName()) ? "100ml" : "100g";
+
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("食物详情");
+        dialog.setHeaderText(food.getFoodName() + "（每 " + unit + " 营养）");
+        UiUtil.styleDialog(dialog);
+
+        GridPane grid = new GridPane();
+        grid.getStyleClass().add("form-grid");
+        grid.setHgap(12);
+        grid.setVgap(10);
+        grid.addRow(0, new Label("类别"), new Label(
+                food.getCategory() == null || food.getCategory().trim().isEmpty()
+                        ? "其他" : food.getCategory()));
+        grid.addRow(1, new Label("热量"), new Label(
+                strip(food.getCalories()) + " 千卡"));
+        grid.addRow(2, new Label("蛋白质"), new Label(
+                strip(food.getProtein()) + " 克"));
+        grid.addRow(3, new Label("碳水"), new Label(
+                strip(food.getCarbohydrate()) + " 克"));
+        grid.addRow(4, new Label("脂肪"), new Label(
+                strip(food.getFat()) + " 克"));
+
+        ComboBox<String> mealBox = new ComboBox<>(
+                FXCollections.observableArrayList("早餐", "午餐", "晚餐", "加餐"));
+        mealBox.setValue(mealByHour());
+        mealBox.setMaxWidth(Double.MAX_VALUE);
+
+        TextField weightField = new TextField("100");
+        weightField.setPromptText("克");
+
+        grid.addRow(5, new Label("加入餐次"), mealBox);
+        grid.addRow(6, new Label("重量（克）"), weightField);
+
+        dialog.getDialogPane().setContent(grid);
+        ButtonType addType = new ButtonType("加入今日饮食", ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().addAll(
+                addType, new ButtonType("关闭", ButtonBar.ButtonData.CANCEL_CLOSE));
+
+        dialog.showAndWait().ifPresent(result -> {
+            if (result != addType) {
+                return;
+            }
+            try {
+                BigDecimal weight = new BigDecimal(weightField.getText().trim());
+                dietService.addDietRecord(
+                        UiSession.getUserId(),
+                        food.getId(),
+                        mealBox.getValue(),
+                        weight,
+                        LocalDate.now()
+                );
+                showAlert("已加入今日饮食记录！");
+            } catch (NumberFormatException e) {
+                showAlert("重量请输入数字！");
+            } catch (IllegalArgumentException e) {
+                showAlert(e.getMessage());
+            } catch (Exception e) {
+                showAlert("添加失败，请检查数据库连接！");
+                e.printStackTrace();
+            }
+        });
+    }
+
+    // 按当前时间推测默认餐次
+    private String mealByHour() {
+        int hour = java.time.LocalTime.now().getHour();
+        if (hour < 10) {
+            return "早餐";
+        }
+        if (hour < 14) {
+            return "午餐";
+        }
+        if (hour < 17) {
+            return "加餐";
+        }
+        if (hour < 21) {
+            return "晚餐";
+        }
+        return "加餐";
+    }
+
+    private String strip(BigDecimal value) {
+        if (value == null) {
+            return "0";
+        }
+        return value.stripTrailingZeros().toPlainString();
     }
 
     @FXML
@@ -197,6 +294,14 @@ public class FoodController {
                 if (name.isEmpty()) {
                     showAlert("食物名称不能为空！");
                     return;
+                }
+
+                // 同名食物不允许重复添加
+                for (Food existed : foodDAO.findAll()) {
+                    if (name.equals(existed.getFoodName())) {
+                        showAlert("食物「" + name + "」已存在，请勿重复添加！");
+                        return;
+                    }
                 }
 
                 Food food = new Food();
