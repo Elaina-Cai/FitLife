@@ -220,6 +220,60 @@ public class DietDAO {
         }
     }
 
+    // 统计用户某个日期范围内有饮食记录的天数
+    public int countDaysByUserIdAndDateRange(
+            Long userId, java.time.LocalDate startDate, java.time.LocalDate endDate
+    ) throws SQLException {
+
+        String sql = "SELECT COUNT(DISTINCT record_date) AS day_count " +
+                "FROM diet_record " +
+                "WHERE user_id = ? AND record_date BETWEEN ? AND ?";
+
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setLong(1, userId);
+            ps.setDate(2, java.sql.Date.valueOf(startDate));
+            ps.setDate(3, java.sql.Date.valueOf(endDate));
+
+            try (ResultSet rs = ps.executeQuery()) {
+
+                if (rs.next()) {
+                    return rs.getInt("day_count");
+                }
+
+                return 0;
+            }
+        }
+    }
+
+    // 统计用户某个日期范围内的总热量（千卡）
+    public java.math.BigDecimal sumCaloriesByUserIdAndDateRange(
+            Long userId, java.time.LocalDate startDate, java.time.LocalDate endDate
+    ) throws SQLException {
+
+        String sql = "SELECT COALESCE(SUM(calories), 0) AS total_calories " +
+                "FROM diet_record " +
+                "WHERE user_id = ? AND record_date BETWEEN ? AND ?";
+
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setLong(1, userId);
+            ps.setDate(2, java.sql.Date.valueOf(startDate));
+            ps.setDate(3, java.sql.Date.valueOf(endDate));
+
+            try (ResultSet rs = ps.executeQuery()) {
+
+                if (rs.next()) {
+                    return rs.getBigDecimal("total_calories");
+                }
+
+                return java.math.BigDecimal.ZERO;
+            }
+        }
+    }
+
     // 将结果集当前行映射为 DietRecord 对象
     private DietRecord mapRow(ResultSet rs) throws SQLException {
 

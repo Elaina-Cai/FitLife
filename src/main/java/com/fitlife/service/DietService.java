@@ -10,6 +10,8 @@ import com.fitlife.entity.Food;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.sql.SQLException;
+import java.time.DayOfWeek;
+import java.time.temporal.TemporalAdjusters;
 import java.util.List;
 
 public class DietService {
@@ -240,6 +242,51 @@ public class DietService {
     ) throws SQLException {
 
         return getDailySummary(userId, recordDate).getTotalCalories();
+    }
+
+    // 统计用户某一周有饮食记录的天数，dateInWeek 为本周任意一天
+    public int getWeeklyRecordDays(
+            Long userId,
+            java.time.LocalDate dateInWeek
+    ) throws SQLException {
+
+        if (userId == null || userId <= 0) {
+            throw new IllegalArgumentException("用户 ID 不合法！");
+        }
+
+        if (dateInWeek == null) {
+            throw new IllegalArgumentException("统计日期不能为空！");
+        }
+
+        java.time.LocalDate weekStart = getWeekStart(dateInWeek);
+        java.time.LocalDate weekEnd = weekStart.plusDays(6);
+
+        return dietDAO.countDaysByUserIdAndDateRange(userId, weekStart, weekEnd);
+    }
+
+    // 统计用户某一周摄入的总热量（千卡）
+    public BigDecimal getWeeklyCalories(
+            Long userId,
+            java.time.LocalDate dateInWeek
+    ) throws SQLException {
+
+        if (userId == null || userId <= 0) {
+            throw new IllegalArgumentException("用户 ID 不合法！");
+        }
+
+        if (dateInWeek == null) {
+            throw new IllegalArgumentException("统计日期不能为空！");
+        }
+
+        java.time.LocalDate weekStart = getWeekStart(dateInWeek);
+        java.time.LocalDate weekEnd = weekStart.plusDays(6);
+
+        return dietDAO.sumCaloriesByUserIdAndDateRange(userId, weekStart, weekEnd);
+    }
+
+    // 获取某一天所在周的周一
+    private java.time.LocalDate getWeekStart(java.time.LocalDate date) {
+        return date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
     }
 
 }
