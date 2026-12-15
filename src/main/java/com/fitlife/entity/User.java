@@ -1,4 +1,3 @@
-
 package com.fitlife.entity;
 
 import java.time.LocalDateTime;
