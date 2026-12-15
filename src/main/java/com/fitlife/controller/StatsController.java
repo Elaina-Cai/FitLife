@@ -343,17 +343,28 @@ public class StatsController {
             lastValue = value;
         }
 
-        // 根据实际数据范围设置 y 轴
-        double lower = Math.floor(min) - 1;
-        double upper = Math.ceil(max) + 1;
-        if (upper - lower < 4) {
-            upper = lower + 4;
+        // 根据实际数据范围设置 y 轴：上下各留一点余量，刻度取整并保证均匀、首尾对齐
+        double span = max - min;
+        double pad = Math.max(0.5, span * 0.15);
+        double rawLower = min - pad;
+        double rawUpper = max + pad;
+        double rawSpan = rawUpper - rawLower;
+        double tickUnit;
+        if (rawSpan <= 4) {
+            tickUnit = 1;
+        } else if (rawSpan <= 10) {
+            tickUnit = 2;
+        } else if (rawSpan <= 25) {
+            tickUnit = 5;
+        } else {
+            tickUnit = 10;
         }
-        double tickUnit = (upper - lower) <= 6 ? 1 : ((upper - lower) <= 12 ? 2 : 5);
-        yAxis.setAutoRanging(false);
-        yAxis.setLowerBound(lower);
-        yAxis.setUpperBound(upper);
-        yAxis.setTickUnit(tickUnit);
+        double lower = Math.floor(rawLower / tickUnit) * tickUnit;
+        double upper = Math.ceil(rawUpper / tickUnit) * tickUnit;
+        if (upper - lower < tickUnit * 2) {
+            upper = lower + tickUnit * 2;
+        }
+        applyYAxis(lower, upper, tickUnit);
 
         weightLine.getData().setAll(series);
         placeAnnotation(String.format("%.1f kg", lastValue), lastOffset, lastValue);
@@ -394,12 +405,19 @@ public class StatsController {
             }
         }
 
-        double upper = Math.max(30, Math.ceil(max / 15.0) * 15);
-        double tickUnit = upper <= 60 ? 15 : (upper <= 120 ? 30 : 60);
-        yAxis.setAutoRanging(false);
-        yAxis.setLowerBound(0);
-        yAxis.setUpperBound(upper);
-        yAxis.setTickUnit(tickUnit);
+        // y 轴刻度取整：保证上限是刻度单位的整数倍，刻度均匀且顶部有刻度
+        double tickUnit;
+        if (max <= 60) {
+            tickUnit = 15;
+        } else if (max <= 150) {
+            tickUnit = 30;
+        } else if (max <= 300) {
+            tickUnit = 60;
+        } else {
+            tickUnit = 120;
+        }
+        double upper = Math.max(30, Math.ceil(max / tickUnit) * tickUnit);
+        applyYAxis(0, upper, tickUnit);
 
         weightLine.getData().setAll(series);
         placeAnnotation(String.format("%.0f 分钟", lastValue), days.size() - 1, lastValue);
@@ -440,12 +458,19 @@ public class StatsController {
             }
         }
 
-        double upper = Math.max(500, Math.ceil(max / 500.0) * 500);
-        double tickUnit = upper <= 2000 ? 500 : 1000;
-        yAxis.setAutoRanging(false);
-        yAxis.setLowerBound(0);
-        yAxis.setUpperBound(upper);
-        yAxis.setTickUnit(tickUnit);
+        // y 轴刻度取整：保证上限是刻度单位的整数倍，刻度均匀且顶部有刻度
+        double tickUnit;
+        if (max <= 1000) {
+            tickUnit = 250;
+        } else if (max <= 2000) {
+            tickUnit = 500;
+        } else if (max <= 4000) {
+            tickUnit = 1000;
+        } else {
+            tickUnit = 2000;
+        }
+        double upper = Math.max(500, Math.ceil(max / tickUnit) * tickUnit);
+        applyYAxis(0, upper, tickUnit);
 
         weightLine.getData().setAll(series);
         placeAnnotation(String.format("%.0f 千卡", lastValue), days.size() - 1, lastValue);
@@ -466,6 +491,8 @@ public class StatsController {
         xAxis.setLowerBound(0);
         xAxis.setUpperBound(span);
         xAxis.setTickUnit(Math.max(1, span / 6.0));
+        // 横轴日期标签下移一点，避免与纵轴最底部的刻度数值挤在左下角
+        xAxis.setTickLabelGap(12);
 
         final LocalDate startDate = currentStart;
         final int offsetLimit = maxOffset;
@@ -488,6 +515,14 @@ public class StatsController {
                 return null;
             }
         });
+    }
+
+    // 统一设置 y 轴范围与刻度单位
+    private void applyYAxis(double lower, double upper, double tickUnit) {
+        yAxis.setAutoRanging(false);
+        yAxis.setLowerBound(lower);
+        yAxis.setUpperBound(upper);
+        yAxis.setTickUnit(tickUnit);
     }
 
     // 生成起止日期之间的每一天（含首尾）
