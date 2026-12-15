@@ -4,6 +4,7 @@ package com.fitlife.entity;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 
 public class DietRecord {
 
@@ -17,6 +18,7 @@ public class DietRecord {
     private BigDecimal carbohydrate;
     private BigDecimal fat;
     private LocalDate recordDate;
+    private LocalTime recordTime;
     private LocalDateTime createTime;
 
     public DietRecord() {
@@ -100,6 +102,14 @@ public class DietRecord {
 
     public void setRecordDate(LocalDate recordDate) {
         this.recordDate = recordDate;
+    }
+
+    public LocalTime getRecordTime() {
+        return recordTime;
+    }
+
+    public void setRecordTime(LocalTime recordTime) {
+        this.recordTime = recordTime;
     }
 
     public LocalDateTime getCreateTime() {

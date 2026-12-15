@@ -100,16 +100,18 @@ public class DietService {
         // 自动计算营养数据
         DietRecord calculated = calculateNutrition(food, record.getFoodWeight());
 
-        // 设置其他记录信息
+        // 设置其他记录信息（记录时间未指定时取当前时间）
         calculated.setUserId(record.getUserId());
         calculated.setMealType(record.getMealType());
         calculated.setRecordDate(record.getRecordDate());
+        calculated.setRecordTime(record.getRecordTime() == null
+                ? java.time.LocalTime.now() : record.getRecordTime());
 
         // 保存到数据库
         return dietDAO.insert(calculated);
     }
 
-    // 新增饮食记录（按字段传参的便捷方式）
+    // 新增饮食记录（按字段传参的便捷方式，记录时间取当前时间）
     public boolean addDietRecord(
             Long userId,
             Long foodId,
@@ -118,12 +120,27 @@ public class DietService {
             java.time.LocalDate recordDate
     ) throws SQLException {
 
+        return addDietRecord(userId, foodId, mealType, weight, recordDate,
+                java.time.LocalTime.now());
+    }
+
+    // 新增饮食记录（带真实记录时间）
+    public boolean addDietRecord(
+            Long userId,
+            Long foodId,
+            String mealType,
+            BigDecimal weight,
+            java.time.LocalDate recordDate,
+            java.time.LocalTime recordTime
+    ) throws SQLException {
+
         DietRecord record = new DietRecord();
         record.setUserId(userId);
         record.setFoodId(foodId);
         record.setMealType(mealType);
         record.setFoodWeight(weight);
         record.setRecordDate(recordDate);
+        record.setRecordTime(recordTime);
 
         return addDiet(record);
     }

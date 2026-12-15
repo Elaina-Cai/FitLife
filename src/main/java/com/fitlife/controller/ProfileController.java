@@ -52,7 +52,6 @@ public class ProfileController {
 
     @FXML
     private void initialize() {
-        UiUtil.setCircle(profileAvatar, "avatar-elaina.png");
         refresh();
     }
 
@@ -71,6 +70,10 @@ public class ProfileController {
                 currentUser.setCreateTime(profile.getCreateTime());
             }
         }
+
+        // 头像来自 user.avatar，未设置时使用占位头像
+        UiUtil.setCircle(profileAvatar, UiUtil.avatarFile(
+                profile == null ? null : profile.getAvatar()));
 
         profileName.setText(UiSession.getNickname());
         profileId.setText("ID: " + UiSession.getDisplayId());

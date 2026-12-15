@@ -1,8 +1,11 @@
 package com.fitlife.controller;
 
 import com.fitlife.entity.ExerciseRecord;
+import com.fitlife.entity.ExerciseTemplate;
 import com.fitlife.entity.FitnessGoal;
+import com.fitlife.service.ExerciseMetService;
 import com.fitlife.service.ExerciseService;
+import com.fitlife.service.ExerciseTemplateService;
 import com.fitlife.service.FitnessGoalService;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
@@ -26,6 +29,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
+import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -73,6 +77,8 @@ public class ExerciseController {
 
     private final ExerciseService exerciseService = new ExerciseService();
     private final FitnessGoalService goalService = new FitnessGoalService();
+    private final ExerciseMetService exerciseMetService = new ExerciseMetService();
+    private final ExerciseTemplateService exerciseTemplateService = new ExerciseTemplateService();
 
     private LocalDate selectedDate = LocalDate.now();
 
@@ -114,37 +120,69 @@ public class ExerciseController {
         }
     }
 
-    // 运动推荐列表：常见训练项目，点击「去记录」可带入添加对话框
+    // 运动推荐列表：内容来自 exercise_template 表，消耗按 MET × 体重 × 时长实时计算
     private void fillRecommendations() {
         recommendList.getChildren().clear();
 
-        String[][] items = {
-                {"慢跑", "有氧", "30", "exercise-run.png", "30 分钟 · 约 233 千卡 · 提升心肺耐力"},
-                {"力量训练", "力量", "45", "exercise-strength.png", "45 分钟 · 约 350 千卡 · 增强肌肉力量"},
-                {"瑜伽拉伸", "瑜伽", "30", "exercise-yoga.png", "30 分钟 · 约 233 千卡 · 放松身心提高柔韧"},
-                {"跳绳", "有氧", "15", "exercise-run.png", "15 分钟 · 约 117 千卡 · 高效燃脂"}
-        };
+        List<ExerciseTemplate> templateList;
+        BigDecimal weight = null;
+        try {
+            templateList = exerciseTemplateService.getAll();
+            weight = exerciseService.getCurrentWeight(UiSession.getUserId());
+        } catch (Exception e) {
+            e.printStackTrace();
+            Label error = new Label("读取运动推荐失败，请检查数据库连接！");
+            error.getStyleClass().add("card-subtitle");
+            recommendList.getChildren().add(error);
+            return;
+        }
 
-        for (String[] item : items) {
+        if (templateList == null || templateList.isEmpty()) {
+            Label empty = new Label("暂无运动推荐，请先在 exercise_template 表中添加模板");
+            empty.getStyleClass().add("card-subtitle");
+            recommendList.getChildren().add(empty);
+            return;
+        }
+
+        for (ExerciseTemplate template : templateList) {
             HBox row = new HBox();
             row.getStyleClass().add("record-item");
             row.setAlignment(Pos.CENTER_LEFT);
             row.setSpacing(12);
 
-            ImageView imageView = new ImageView();
-            imageView.setFitWidth(54);
-            imageView.setFitHeight(54);
-            UiUtil.setRounded(imageView, item[3], 12);
-            row.getChildren().add(imageView);
+            if (template.getImageName() != null && !template.getImageName().trim().isEmpty()) {
+                ImageView imageView = new ImageView();
+                imageView.setFitWidth(54);
+                imageView.setFitHeight(54);
+                UiUtil.setRounded(imageView, template.getImageName(), 12);
+                row.getChildren().add(imageView);
+            } else {
+                Label icon = new Label("🔥");
+                icon.getStyleClass().addAll("record-thumb", "record-thumb-green");
+                row.getChildren().add(icon);
+            }
 
             VBox texts = new VBox(4);
             texts.setAlignment(Pos.CENTER_LEFT);
             HBox.setHgrow(texts, Priority.ALWAYS);
 
-            Label nameLabel = new Label(item[0]);
+            Label nameLabel = new Label(template.getName());
             nameLabel.getStyleClass().add("record-name");
 
-            Label descLabel = new Label(item[4]);
+            BigDecimal met = null;
+            try {
+                met = exerciseMetService.getMet(template.getName(), template.getCategory());
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+            BigDecimal calories = exerciseMetService.calculateCalories(
+                    met, weight, template.getDuration());
+            String calorieText = calories == null
+                    ? "-- 千卡" : "约 " + Math.round(calories.doubleValue()) + " 千卡";
+            String description = template.getDescription() == null
+                    ? "" : " · " + template.getDescription();
+            Label descLabel = new Label(template.getDuration() + " 分钟 · "
+                    + calorieText + description);
             descLabel.getStyleClass().add("record-desc");
 
             texts.getChildren().addAll(nameLabel, descLabel);
@@ -153,7 +191,7 @@ public class ExerciseController {
             recordButton.getStyleClass().add("btn-mini");
             recordButton.setFocusTraversable(false);
             recordButton.setOnAction(e -> openAddExerciseDialog(
-                    item[0], item[1], Integer.parseInt(item[2])));
+                    template.getName(), template.getCategory(), template.getDuration()));
 
             row.getChildren().addAll(texts, recordButton);
             recommendList.getChildren().add(row);
@@ -182,24 +220,37 @@ public class ExerciseController {
             e.printStackTrace();
         }
 
-        // 统计卡（全部来自后端记录）
-        int durationGoal = 60;
-        if (goal != null && goal.getDailyExerciseMinutes() != null
-                && goal.getDailyExerciseMinutes() > 0) {
-            durationGoal = goal.getDailyExerciseMinutes();
+        // 统计卡（全部来自后端记录；没有设置目标时显示 --，不再用默认值兜底）
+        BigDecimal dailyCalories = null;
+        try {
+            dailyCalories = exerciseService.getDailyCalories(userId, selectedDate);
+        } catch (Exception e) {
+            e.printStackTrace();
         }
 
         statDuration.setText(String.valueOf(dailyDuration));
-        statDurationGoal.setText("目标 " + durationGoal + " 分钟");
-        statCalories.setText(String.valueOf(Math.round(dailyDuration * 7.78)));
 
-        int weekGoal = 7;
-        if (goal != null && goal.getWeeklyExerciseDays() != null) {
-            weekGoal = goal.getWeeklyExerciseDays();
+        boolean hasExerciseGoal = goal != null && goal.getDailyExerciseMinutes() != null
+                && goal.getDailyExerciseMinutes() > 0;
+        statDurationGoal.setText(hasExerciseGoal
+                ? "目标 " + goal.getDailyExerciseMinutes() + " 分钟" : "未设置目标");
+
+        if (dailyDuration <= 0) {
+            statCalories.setText("0");
+        } else if (dailyCalories == null) {
+            statCalories.setText("--");
+        } else {
+            statCalories.setText(String.valueOf(Math.round(dailyCalories.doubleValue())));
         }
-        int completion = (int) Math.round(weeklyCount * 100.0 / weekGoal);
-        completion = Math.max(0, Math.min(100, completion));
-        statCompletion.setText(String.valueOf(completion));
+
+        if (goal != null && goal.getWeeklyExerciseDays() != null) {
+            int weekGoal = goal.getWeeklyExerciseDays();
+            int completion = (int) Math.round(weeklyCount * 100.0 / weekGoal);
+            completion = Math.max(0, Math.min(100, completion));
+            statCompletion.setText(String.valueOf(completion));
+        } else {
+            statCompletion.setText("--");
+        }
 
         fillRecords(records);
         fillChart(userId);
@@ -220,11 +271,21 @@ public class ExerciseController {
         // 全部记录都展示出来（按时间倒序由 DAO 返回），页面本身可滚动
         for (ExerciseRecord record : records) {
             String name = record.getExerciseName() == null ? "运动" : record.getExerciseName();
-            String desc = record.getDuration() + " 分钟 · "
-                    + Math.round(record.getDuration() * 7.78) + " 千卡";
+            String calorieText = record.getCalories() == null
+                    ? "-- 千卡" : Math.round(record.getCalories().doubleValue()) + " 千卡";
+            String desc = record.getDuration() + " 分钟 · " + calorieText;
+
+            String imageFile = null;
+            try {
+                imageFile = exerciseTemplateService.resolveImage(
+                        name, record.getExerciseType());
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+
             recordList.getChildren().add(buildRow(name, desc,
                     dateLabel(record.getExerciseDate()),
-                    thumbFor(name, record.getExerciseType()), record.getId()));
+                    imageFile, record.getId()));
         }
     }
 
@@ -267,20 +328,6 @@ public class ExerciseController {
         weeklyBar.setBarGap(0);
         weeklyBar.setCategoryGap(24);
         weeklyBar.getData().setAll(series);
-    }
-
-    private String thumbFor(String name, String type) {
-        String text = (name == null ? "" : name) + (type == null ? "" : type);
-        if (text.contains("跑") || text.contains("有氧") || text.contains("骑行") || text.contains("游泳")) {
-            return "exercise-run.png";
-        }
-        if (text.contains("力量") || text.contains("深蹲") || text.contains("俯卧撑") || text.contains("举")) {
-            return "exercise-strength.png";
-        }
-        if (text.contains("瑜伽") || text.contains("拉伸")) {
-            return "exercise-yoga.png";
-        }
-        return null;
     }
 
     private String dateLabel(LocalDate date) {

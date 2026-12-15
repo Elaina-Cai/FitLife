@@ -13,6 +13,8 @@ public class Food {
     private BigDecimal protein;
     private BigDecimal carbohydrate;
     private BigDecimal fat;
+    private String imageName;
+    private String unit;
     private LocalDateTime createTime;
 
     public Food() {
@@ -72,6 +74,22 @@ public class Food {
 
     public void setFat(BigDecimal fat) {
         this.fat = fat;
+    }
+
+    public String getImageName() {
+        return imageName;
+    }
+
+    public void setImageName(String imageName) {
+        this.imageName = imageName;
+    }
+
+    public String getUnit() {
+        return unit;
+    }
+
+    public void setUnit(String unit) {
+        this.unit = unit;
     }
 
     public LocalDateTime getCreateTime() {

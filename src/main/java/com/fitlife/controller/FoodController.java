@@ -128,12 +128,13 @@ public class FoodController {
         card.setMinHeight(186);
         card.setPrefHeight(186);
 
-        String imageFile = UiUtil.foodImage(food.getFoodName());
-        if (imageFile != null) {
+        // 图片与计量单位均来自 food 表，没有配图时显示占位图标
+        String imageFile = food.getImageName();
+        if (imageFile != null && !imageFile.trim().isEmpty()) {
             ImageView imageView = new ImageView();
             imageView.setFitWidth(152);
             imageView.setFitHeight(95);
-            UiUtil.setRounded(imageView, imageFile, 12);
+            UiUtil.setRounded(imageView, imageFile.trim(), 12);
             // 正方形原图裁成 16:10 的横图，贴近参考图的卡片封面比例
             imageView.setViewport(new Rectangle2D(0, 300, 1536, 960));
             card.getChildren().add(imageView);
@@ -146,7 +147,7 @@ public class FoodController {
         Label name = new Label(food.getFoodName());
         name.getStyleClass().add("food-name");
 
-        String unit = "牛奶".equals(food.getFoodName()) ? "100ml" : "100g";
+        String unit = unitOf(food);
         Label calory = new Label(food.getCalories().intValue() + " 千卡/" + unit);
         calory.getStyleClass().add("food-calory");
 
@@ -159,7 +160,7 @@ public class FoodController {
 
     // 食物详情对话框：展示每 100g 营养，并可直接选择餐次与重量加入今日饮食
     private void showFoodDetail(Food food) {
-        String unit = "牛奶".equals(food.getFoodName()) ? "100ml" : "100g";
+        String unit = unitOf(food);
 
         Dialog<ButtonType> dialog = new Dialog<>();
         dialog.setTitle("食物详情");
@@ -241,6 +242,14 @@ public class FoodController {
         return "加餐";
     }
 
+    // 计量单位来自 food.unit，缺省按 100g
+    private String unitOf(Food food) {
+        if (food.getUnit() == null || food.getUnit().trim().isEmpty()) {
+            return "100g";
+        }
+        return food.getUnit().trim();
+    }
+
     private String strip(BigDecimal value) {
         if (value == null) {
             return "0";
@@ -263,6 +272,11 @@ public class FoodController {
         categoryBox.setValue("其他");
         categoryBox.setMaxWidth(Double.MAX_VALUE);
 
+        ComboBox<String> unitBox = new ComboBox<>(
+                FXCollections.observableArrayList("100g", "100ml"));
+        unitBox.setValue("100g");
+        unitBox.setMaxWidth(Double.MAX_VALUE);
+
         TextField caloriesField = new TextField("0");
         TextField proteinField = new TextField("0");
         TextField carbField = new TextField("0");
@@ -274,10 +288,11 @@ public class FoodController {
         grid.setVgap(10);
         grid.addRow(0, new Label("食物名称"), nameField);
         grid.addRow(1, new Label("类别"), categoryBox);
-        grid.addRow(2, new Label("热量（千卡）"), caloriesField);
-        grid.addRow(3, new Label("蛋白质（克）"), proteinField);
-        grid.addRow(4, new Label("碳水（克）"), carbField);
-        grid.addRow(5, new Label("脂肪（克）"), fatField);
+        grid.addRow(2, new Label("计量单位"), unitBox);
+        grid.addRow(3, new Label("热量（千卡）"), caloriesField);
+        grid.addRow(4, new Label("蛋白质（克）"), proteinField);
+        grid.addRow(5, new Label("碳水（克）"), carbField);
+        grid.addRow(6, new Label("脂肪（克）"), fatField);
 
         dialog.getDialogPane().setContent(grid);
         ButtonType okType = new ButtonType("保存", ButtonBar.ButtonData.OK_DONE);
@@ -297,16 +312,15 @@ public class FoodController {
                 }
 
                 // 同名食物不允许重复添加
-                for (Food existed : foodDAO.findAll()) {
-                    if (name.equals(existed.getFoodName())) {
-                        showAlert("食物「" + name + "」已存在，请勿重复添加！");
-                        return;
-                    }
+                if (foodDAO.findByName(name) != null) {
+                    showAlert("食物「" + name + "」已存在，请勿重复添加！");
+                    return;
                 }
 
                 Food food = new Food();
                 food.setFoodName(name);
                 food.setCategory(categoryBox.getValue());
+                food.setUnit(unitBox.getValue());
                 food.setCalories(new BigDecimal(caloriesField.getText().trim()));
                 food.setProtein(new BigDecimal(proteinField.getText().trim()));
                 food.setCarbohydrate(new BigDecimal(carbField.getText().trim()));

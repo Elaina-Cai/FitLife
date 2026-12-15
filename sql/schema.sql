@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS user (
     weight DECIMAL(5,2) DEFAULT NULL,
     age INT DEFAULT NULL,
     gender VARCHAR(10) DEFAULT NULL,
+    avatar VARCHAR(100) DEFAULT NULL,
     create_time DATETIME DEFAULT CURRENT_TIMESTAMP
     ) ENGINE=InnoDB;
 
@@ -26,7 +27,31 @@ CREATE TABLE IF NOT EXISTS food (
     protein DECIMAL(10,2) NOT NULL DEFAULT 0,
     carbohydrate DECIMAL(10,2) NOT NULL DEFAULT 0,
     fat DECIMAL(10,2) NOT NULL DEFAULT 0,
+    image_name VARCHAR(100) DEFAULT NULL,
+    unit VARCHAR(20) NOT NULL DEFAULT '100g',
     create_time DATETIME DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB;
+
+-- 运动 MET 系数表（来源：Compendium of Physical Activities）
+-- name 既可以是具体项目（如 慢跑），也可以是运动类型的默认值（如 有氧）
+CREATE TABLE IF NOT EXISTS exercise_met (
+                                              id BIGINT PRIMARY KEY AUTO_INCREMENT,
+                                              name VARCHAR(50) NOT NULL UNIQUE,
+    category VARCHAR(50) NOT NULL,
+    met DECIMAL(4,1) NOT NULL,
+    CONSTRAINT chk_met_positive CHECK (met > 0)
+    ) ENGINE=InnoDB;
+
+-- 运动推荐模板表（推荐页内容入库，消耗按 MET × 体重 × 时长实时计算）
+CREATE TABLE IF NOT EXISTS exercise_template (
+                                                 id BIGINT PRIMARY KEY AUTO_INCREMENT,
+                                                 name VARCHAR(50) NOT NULL UNIQUE,
+    category VARCHAR(50) NOT NULL,
+    duration INT NOT NULL,
+    description VARCHAR(100),
+    image_name VARCHAR(100) DEFAULT NULL,
+    sort_order INT NOT NULL DEFAULT 0,
+    CONSTRAINT chk_template_duration CHECK (duration > 0)
     ) ENGINE=InnoDB;
 
 -- 运动记录表
@@ -36,6 +61,8 @@ CREATE TABLE IF NOT EXISTS exercise_record (
                                                exercise_name VARCHAR(100) NOT NULL,
     exercise_type VARCHAR(50),
     duration INT NOT NULL,
+    met DECIMAL(4,1) DEFAULT NULL,
+    calories DECIMAL(7,1) DEFAULT NULL,
     exercise_date DATE NOT NULL,
     remark VARCHAR(500),
     create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -61,6 +88,7 @@ CREATE TABLE IF NOT EXISTS diet_record (
     carbohydrate DECIMAL(10,2) NOT NULL,
     fat DECIMAL(10,2) NOT NULL,
     record_date DATE NOT NULL,
+    record_time TIME DEFAULT NULL,
     create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT fk_diet_user

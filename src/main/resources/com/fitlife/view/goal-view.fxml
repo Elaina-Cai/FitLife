@@ -91,11 +91,11 @@
                     </HBox>
                     <HBox spacing="10" alignment="CENTER_LEFT">
                         <Label text="✔" style="-fx-font-size: 14px; -fx-text-fill: #35A56B; -fx-font-weight: bold;"/>
-                        <Label text="每日摄入热量合理" styleClass="legend-name"/>
+                        <Label fx:id="calorieRule" text="每日摄入热量 ≤ 2000 千卡" styleClass="legend-name"/>
                     </HBox>
                     <HBox spacing="10" alignment="CENTER_LEFT">
                         <Label text="✔" style="-fx-font-size: 14px; -fx-text-fill: #35A56B; -fx-font-weight: bold;"/>
-                        <Label text="体重下降 2-4 kg" styleClass="legend-name"/>
+                        <Label fx:id="exerciseRule" text="每日运动 ≥ 60 分钟" styleClass="legend-name"/>
                     </HBox>
                 </VBox>
 

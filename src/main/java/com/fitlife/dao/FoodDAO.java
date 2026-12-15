@@ -25,18 +25,7 @@ public class FoodDAO {
              ResultSet rs = ps.executeQuery()) {
 
             while (rs.next()) {
-
-                Food food = new Food();
-
-                food.setId(rs.getLong("id"));
-                food.setFoodName(rs.getString("food_name"));
-                food.setCategory(rs.getString("category"));
-                food.setCalories(rs.getBigDecimal("calories"));
-                food.setProtein(rs.getBigDecimal("protein"));
-                food.setCarbohydrate(rs.getBigDecimal("carbohydrate"));
-                food.setFat(rs.getBigDecimal("fat"));
-
-                foodList.add(food);
+                foodList.add(mapRow(rs));
             }
         }
 
@@ -57,17 +46,28 @@ public class FoodDAO {
             try (ResultSet rs = ps.executeQuery()) {
 
                 if (rs.next()) {
-                    Food food = new Food();
+                    return mapRow(rs);
+                }
+            }
+        }
 
-                    food.setId(rs.getLong("id"));
-                    food.setFoodName(rs.getString("food_name"));
-                    food.setCategory(rs.getString("category"));
-                    food.setCalories(rs.getBigDecimal("calories"));
-                    food.setProtein(rs.getBigDecimal("protein"));
-                    food.setCarbohydrate(rs.getBigDecimal("carbohydrate"));
-                    food.setFat(rs.getBigDecimal("fat"));
+        return null;
+    }
 
-                    return food;
+    // 根据食物名称查询单个食物（用于重名校验）
+    public Food findByName(String foodName) throws SQLException {
+
+        String sql = "SELECT * FROM food WHERE food_name = ?";
+
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setString(1, foodName);
+
+            try (ResultSet rs = ps.executeQuery()) {
+
+                if (rs.next()) {
+                    return mapRow(rs);
                 }
             }
         }
@@ -79,8 +79,8 @@ public class FoodDAO {
     public boolean insert(Food food) throws SQLException {
 
         String sql = "INSERT INTO food " +
-                "(food_name, category, calories, protein, carbohydrate, fat) " +
-                "VALUES (?, ?, ?, ?, ?, ?)";
+                "(food_name, category, calories, protein, carbohydrate, fat, image_name, unit) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
 
         try (Connection conn = DBUtil.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -91,6 +91,9 @@ public class FoodDAO {
             ps.setBigDecimal(4, food.getProtein());
             ps.setBigDecimal(5, food.getCarbohydrate());
             ps.setBigDecimal(6, food.getFat());
+            ps.setString(7, food.getImageName());
+            ps.setString(8, food.getUnit() == null || food.getUnit().trim().isEmpty()
+                    ? "100g" : food.getUnit());
 
             return ps.executeUpdate() > 0;
         }
@@ -100,7 +103,8 @@ public class FoodDAO {
     public boolean update(Food food) throws SQLException {
 
         String sql = "UPDATE food SET food_name = ?, category = ?, " +
-                "calories = ?, protein = ?, carbohydrate = ?, fat = ? " +
+                "calories = ?, protein = ?, carbohydrate = ?, fat = ?, " +
+                "image_name = ?, unit = ? " +
                 "WHERE id = ?";
 
         try (Connection conn = DBUtil.getConnection();
@@ -112,7 +116,10 @@ public class FoodDAO {
             ps.setBigDecimal(4, food.getProtein());
             ps.setBigDecimal(5, food.getCarbohydrate());
             ps.setBigDecimal(6, food.getFat());
-            ps.setLong(7, food.getId());
+            ps.setString(7, food.getImageName());
+            ps.setString(8, food.getUnit() == null || food.getUnit().trim().isEmpty()
+                    ? "100g" : food.getUnit());
+            ps.setLong(9, food.getId());
 
             return ps.executeUpdate() > 0;
         }
@@ -130,6 +137,24 @@ public class FoodDAO {
 
             return ps.executeUpdate() > 0;
         }
+    }
+
+    // 将结果集当前行映射为 Food 对象
+    private Food mapRow(ResultSet rs) throws SQLException {
+
+        Food food = new Food();
+
+        food.setId(rs.getLong("id"));
+        food.setFoodName(rs.getString("food_name"));
+        food.setCategory(rs.getString("category"));
+        food.setCalories(rs.getBigDecimal("calories"));
+        food.setProtein(rs.getBigDecimal("protein"));
+        food.setCarbohydrate(rs.getBigDecimal("carbohydrate"));
+        food.setFat(rs.getBigDecimal("fat"));
+        food.setImageName(rs.getString("image_name"));
+        food.setUnit(rs.getString("unit"));
+
+        return food;
     }
 
 }

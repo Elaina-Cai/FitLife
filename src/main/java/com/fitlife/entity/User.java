@@ -13,6 +13,7 @@ public class User {
     private BigDecimal weight;
     private Integer age;
     private String gender;
+    private String avatar;
     private LocalDateTime createTime;
 
     public User() {
@@ -89,6 +90,14 @@ public class User {
 
     public void setGender(String gender) {
         this.gender = gender;
+    }
+
+    public String getAvatar() {
+        return avatar;
+    }
+
+    public void setAvatar(String avatar) {
+        this.avatar = avatar;
     }
 
     public LocalDateTime getCreateTime() {

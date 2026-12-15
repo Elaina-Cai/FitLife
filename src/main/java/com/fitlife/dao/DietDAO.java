@@ -18,29 +18,14 @@ public class DietDAO {
     public List<DietRecord> findAll() throws SQLException {
         List<DietRecord> recordList = new ArrayList<>();
 
-        String sql = "SELECT * FROM diet_record ORDER BY id";
+        String sql = "SELECT * FROM diet_record ORDER BY record_date, record_time, id";
 
         try (Connection conn = DBUtil.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
 
             while (rs.next()) {
-                DietRecord record = new DietRecord();
-
-                record.setId(rs.getLong("id"));
-                record.setUserId(rs.getLong("user_id"));
-                record.setFoodId(rs.getLong("food_id"));
-                record.setMealType(rs.getString("meal_type"));
-                record.setFoodWeight(rs.getBigDecimal("food_weight"));
-                record.setCalories(rs.getBigDecimal("calories"));
-                record.setProtein(rs.getBigDecimal("protein"));
-                record.setCarbohydrate(rs.getBigDecimal("carbohydrate"));
-                record.setFat(rs.getBigDecimal("fat"));
-                record.setRecordDate(
-                        rs.getDate("record_date").toLocalDate()
-                );
-
-                recordList.add(record);
+                recordList.add(mapRow(rs));
             }
         }
 
@@ -52,8 +37,8 @@ public class DietDAO {
 
         String sql = "INSERT INTO diet_record " +
                 "(user_id, food_id, meal_type, food_weight, " +
-                "calories, protein, carbohydrate, fat, record_date) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                "calories, protein, carbohydrate, fat, record_date, record_time) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
         try (Connection conn = DBUtil.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -67,6 +52,11 @@ public class DietDAO {
             ps.setBigDecimal(7, record.getCarbohydrate());
             ps.setBigDecimal(8, record.getFat());
             ps.setDate(9, java.sql.Date.valueOf(record.getRecordDate()));
+            if (record.getRecordTime() == null) {
+                ps.setNull(10, java.sql.Types.TIME);
+            } else {
+                ps.setObject(10, record.getRecordTime());
+            }
 
             return ps.executeUpdate() > 0;
         }
@@ -81,7 +71,7 @@ public class DietDAO {
 
         String sql = "SELECT * FROM diet_record " +
                 "WHERE user_id = ? AND record_date = ? " +
-                "ORDER BY id";
+                "ORDER BY record_time, id";
 
         try (Connection conn = DBUtil.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -92,22 +82,7 @@ public class DietDAO {
             try (ResultSet rs = ps.executeQuery()) {
 
                 while (rs.next()) {
-                    DietRecord record = new DietRecord();
-
-                    record.setId(rs.getLong("id"));
-                    record.setUserId(rs.getLong("user_id"));
-                    record.setFoodId(rs.getLong("food_id"));
-                    record.setMealType(rs.getString("meal_type"));
-                    record.setFoodWeight(rs.getBigDecimal("food_weight"));
-                    record.setCalories(rs.getBigDecimal("calories"));
-                    record.setProtein(rs.getBigDecimal("protein"));
-                    record.setCarbohydrate(rs.getBigDecimal("carbohydrate"));
-                    record.setFat(rs.getBigDecimal("fat"));
-                    record.setRecordDate(
-                            rs.getDate("record_date").toLocalDate()
-                    );
-
-                    recordList.add(record);
+                    recordList.add(mapRow(rs));
                 }
             }
         }
@@ -146,7 +121,7 @@ public class DietDAO {
         String sql = "UPDATE diet_record " +
                 "SET food_id = ?, meal_type = ?, food_weight = ?, " +
                 "calories = ?, protein = ?, carbohydrate = ?, fat = ?, " +
-                "record_date = ? " +
+                "record_date = ?, record_time = ? " +
                 "WHERE id = ? AND user_id = ?";
 
         try (Connection conn = DBUtil.getConnection();
@@ -160,8 +135,13 @@ public class DietDAO {
             ps.setBigDecimal(6, record.getCarbohydrate());
             ps.setBigDecimal(7, record.getFat());
             ps.setDate(8, java.sql.Date.valueOf(record.getRecordDate()));
-            ps.setLong(9, record.getId());
-            ps.setLong(10, record.getUserId());
+            if (record.getRecordTime() == null) {
+                ps.setNull(9, java.sql.Types.TIME);
+            } else {
+                ps.setObject(9, record.getRecordTime());
+            }
+            ps.setLong(10, record.getId());
+            ps.setLong(11, record.getUserId());
 
             return ps.executeUpdate() > 0;
         }
@@ -289,6 +269,11 @@ public class DietDAO {
         record.setCarbohydrate(rs.getBigDecimal("carbohydrate"));
         record.setFat(rs.getBigDecimal("fat"));
         record.setRecordDate(rs.getDate("record_date").toLocalDate());
+
+        java.sql.Time recordTime = rs.getTime("record_time");
+        if (recordTime != null) {
+            record.setRecordTime(recordTime.toLocalTime());
+        }
 
         return record;
     }

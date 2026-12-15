@@ -29,32 +29,13 @@ public final class UiUtil {
     }
 
     /**
-     * 按食物名称匹配图片文件名，没有匹配返回 null。
+     * 头像文件名：user.avatar 为空时使用占位头像。
      */
-    public static String foodImage(String foodName) {
-        if (foodName == null) {
-            return null;
+    public static String avatarFile(String avatar) {
+        if (avatar == null || avatar.trim().isEmpty()) {
+            return "avatar-elaina.png";
         }
-        switch (foodName) {
-            case "鸡胸肉":
-                return "food-chicken.png";
-            case "鸡蛋":
-                return "food-egg.png";
-            case "西兰花":
-                return "food-broccoli.png";
-            case "苹果":
-                return "food-apple.png";
-            case "香蕉":
-                return "food-banana.png";
-            case "燕麦片":
-                return "food-oatmeal.png";
-            case "牛奶":
-                return "food-milk.png";
-            case "三文鱼":
-                return "food-salmon.png";
-            default:
-                return null;
-        }
+        return avatar.trim();
     }
 
     public static void setRounded(ImageView imageView, String fileName, double radius) {

@@ -109,8 +109,6 @@ public class HomeController {
 
     @FXML
     private void initialize() {
-        UiUtil.setCircle(topAvatar, "avatar-elaina.png");
-
         // Banner：整幅照片铺满右侧，裁切出横幅比例（只保留人物上半身区域）
         bannerImage.setImage(UiUtil.loadImage("banner-hero.png"));
         bannerImage.setViewport(new Rectangle2D(0, 110, 2016, 700));
@@ -135,11 +133,13 @@ public class HomeController {
         DailyNutritionSummary summary = null;
         BodyMetric latestMetric = null;
         BigDecimal weightChange = null;
+        BigDecimal exerciseCalories = null;
         User user = null;
 
         try {
             calories = dietService.getDailyCalories(userId, today);
             exerciseMinutes = exerciseService.getDailyDuration(userId, today);
+            exerciseCalories = exerciseService.getDailyCalories(userId, today);
             weeklyCount = exerciseService.getWeeklyCount(userId, today);
             goal = goalService.getGoal(userId);
             summary = dietService.getDailySummary(userId, today);
@@ -150,15 +150,16 @@ public class HomeController {
             e.printStackTrace();
         }
 
-        // 今日热量（全部来自后端记录）
+        // 头像来自 user.avatar，未设置时使用占位头像
+        UiUtil.setCircle(topAvatar, UiUtil.avatarFile(user == null ? null : user.getAvatar()));
+
+        // 今日热量（全部来自后端记录）；没有设置目标时显示 --，不再用默认值兜底
         int caloriesShown = calories == null ? 0 : calories.intValue();
-        int caloriesGoalShown = 2000;
-        if (goal != null && goal.getDailyCaloriesGoal() != null
-                && goal.getDailyCaloriesGoal().compareTo(BigDecimal.ZERO) > 0) {
-            caloriesGoalShown = goal.getDailyCaloriesGoal().intValue();
-        }
+        boolean hasCaloriesGoal = goal != null && goal.getDailyCaloriesGoal() != null
+                && goal.getDailyCaloriesGoal().compareTo(BigDecimal.ZERO) > 0;
         statCalories.setText(String.valueOf(caloriesShown));
-        statCaloriesGoal.setText("/ " + caloriesGoalShown + " 千卡");
+        statCaloriesGoal.setText(hasCaloriesGoal
+                ? "/ " + goal.getDailyCaloriesGoal().intValue() + " 千卡" : "/ -- 千卡");
         nutritionCenterValue.setText(String.valueOf(caloriesShown));
 
         // 营养比例（按供能比换算，没有饮食记录时全为 0）
@@ -186,16 +187,20 @@ public class HomeController {
                 new PieChart.Data("脂肪", fat)
         ));
 
-        // 今日运动
-        int exerciseGoalShown = 60;
-        if (goal != null && goal.getDailyExerciseMinutes() != null
-                && goal.getDailyExerciseMinutes() > 0) {
-            exerciseGoalShown = goal.getDailyExerciseMinutes();
-        }
+        // 今日运动（消耗来自 exercise_record.calories 汇总，没有可计算的记录时显示 --）
+        boolean hasExerciseGoal = goal != null && goal.getDailyExerciseMinutes() != null
+                && goal.getDailyExerciseMinutes() > 0;
         statExercise.setText(String.valueOf(exerciseMinutes));
-        statExerciseGoal.setText("/ " + exerciseGoalShown + " 分钟");
+        statExerciseGoal.setText(hasExerciseGoal
+                ? "/ " + goal.getDailyExerciseMinutes() + " 分钟" : "/ -- 分钟");
         todayExercise.setText(String.valueOf(exerciseMinutes));
-        todayCalories.setText("消耗 " + Math.round(exerciseMinutes * 7.78) + " 千卡");
+        if (exerciseMinutes <= 0) {
+            todayCalories.setText("消耗 0 千卡");
+        } else if (exerciseCalories == null) {
+            todayCalories.setText("消耗 -- 千卡");
+        } else {
+            todayCalories.setText("消耗 " + Math.round(exerciseCalories.doubleValue()) + " 千卡");
+        }
 
         // 体重：优先取最近一条身体指标，没有则取用户资料里的体重
         BigDecimal weight = latestMetric != null && latestMetric.getWeight() != null
@@ -218,12 +223,12 @@ public class HomeController {
             }
         }
 
-        // 本周达成
-        int weekGoal = 7;
+        // 本周达成；没有设置周目标时显示 --
         if (goal != null && goal.getWeeklyExerciseDays() != null) {
-            weekGoal = goal.getWeeklyExerciseDays();
+            statWeek.setText(weeklyCount + "/" + goal.getWeeklyExerciseDays());
+        } else {
+            statWeek.setText(weeklyCount + "/--");
         }
-        statWeek.setText(weeklyCount + "/" + weekGoal);
 
         // 今日运动柱状图：本周每天运动时长（来自后端运动记录）
         int[] weekMinutes = new int[7];
@@ -297,48 +302,68 @@ public class HomeController {
         try {
             BigDecimal calories = dietService.getDailyCalories(userId, today);
             int exerciseMinutes = exerciseService.getDailyDuration(userId, today);
+            BigDecimal exerciseCalories = exerciseService.getDailyCalories(userId, today);
             int weeklyCount = exerciseService.getWeeklyCount(userId, today);
             FitnessGoal goal = goalService.getGoal(userId);
             BodyMetric latest = bodyMetricService.getLatest(userId);
 
-            int caloriesGoal = goal != null && goal.getDailyCaloriesGoal() != null
-                    && goal.getDailyCaloriesGoal().compareTo(BigDecimal.ZERO) > 0
-                    ? goal.getDailyCaloriesGoal().intValue() : 2000;
             int caloriesShown = calories == null ? 0 : calories.intValue();
+            boolean hasCaloriesGoal = goal != null && goal.getDailyCaloriesGoal() != null
+                    && goal.getDailyCaloriesGoal().compareTo(BigDecimal.ZERO) > 0;
             if (caloriesShown <= 0) {
                 lines.add("• 今天还没有饮食记录，记得按时吃饭哦");
-            } else if (caloriesShown > caloriesGoal) {
-                lines.add("• 今日热量已超出目标 " + (caloriesShown - caloriesGoal) + " 千卡");
+            } else if (hasCaloriesGoal) {
+                int caloriesGoal = goal.getDailyCaloriesGoal().intValue();
+                if (caloriesShown > caloriesGoal) {
+                    lines.add("• 今日热量已超出目标 " + (caloriesShown - caloriesGoal) + " 千卡");
+                } else {
+                    lines.add("• 今日已摄入 " + caloriesShown + " / " + caloriesGoal
+                            + " 千卡，还剩 " + (caloriesGoal - caloriesShown) + " 千卡");
+                }
             } else {
-                lines.add("• 今日已摄入 " + caloriesShown + " / " + caloriesGoal
-                        + " 千卡，还剩 " + (caloriesGoal - caloriesShown) + " 千卡");
+                lines.add("• 今日已摄入 " + caloriesShown + " 千卡，尚未设置每日热量目标");
             }
 
-            int minutesGoal = goal != null && goal.getDailyExerciseMinutes() != null
-                    && goal.getDailyExerciseMinutes() > 0
-                    ? goal.getDailyExerciseMinutes() : 60;
+            boolean hasExerciseGoal = goal != null && goal.getDailyExerciseMinutes() != null
+                    && goal.getDailyExerciseMinutes() > 0;
+            String calorieText = exerciseCalories == null
+                    ? "" : "，消耗约 " + Math.round(exerciseCalories.doubleValue()) + " 千卡";
             if (exerciseMinutes <= 0) {
                 lines.add("• 今天还没有运动打卡，去运动一下吧");
-            } else if (exerciseMinutes >= minutesGoal) {
-                lines.add("• 今日运动 " + exerciseMinutes + " 分钟，已达成每日目标");
+            } else if (hasExerciseGoal) {
+                int minutesGoal = goal.getDailyExerciseMinutes();
+                if (exerciseMinutes >= minutesGoal) {
+                    lines.add("• 今日运动 " + exerciseMinutes + " 分钟" + calorieText
+                            + "，已达成每日目标");
+                } else {
+                    lines.add("• 今日运动 " + exerciseMinutes + " 分钟" + calorieText
+                            + "，距离目标还差 " + (minutesGoal - exerciseMinutes) + " 分钟");
+                }
             } else {
-                lines.add("• 今日运动 " + exerciseMinutes + " 分钟，距离目标还差 "
-                        + (minutesGoal - exerciseMinutes) + " 分钟");
+                lines.add("• 今日运动 " + exerciseMinutes + " 分钟" + calorieText
+                        + "，尚未设置每日运动目标");
             }
 
-            int weekGoal = goal != null && goal.getWeeklyExerciseDays() != null
-                    ? goal.getWeeklyExerciseDays() : 7;
-            if (weeklyCount >= weekGoal) {
-                lines.add("• 本周已运动 " + weeklyCount + " 天，已达成周目标");
+            if (goal != null && goal.getWeeklyExerciseDays() != null) {
+                int weekGoal = goal.getWeeklyExerciseDays();
+                if (weeklyCount >= weekGoal) {
+                    lines.add("• 本周已运动 " + weeklyCount + " 天，已达成周目标");
+                } else {
+                    lines.add("• 本周已运动 " + weeklyCount + " 天，距离周目标还差 "
+                            + (weekGoal - weeklyCount) + " 天");
+                }
             } else {
-                lines.add("• 本周已运动 " + weeklyCount + " 天，距离周目标还差 "
-                        + (weekGoal - weeklyCount) + " 天");
+                lines.add("• 本周已运动 " + weeklyCount + " 天，尚未设置每周运动目标");
             }
 
             if (latest != null && latest.getWeight() != null) {
                 lines.add("• 最新体重 " + latest.getWeight().stripTrailingZeros().toPlainString()
                         + " kg（" + latest.getRecordDate().format(
                         DateTimeFormatter.ofPattern("M月d日")) + "）");
+            }
+
+            if (goal == null) {
+                lines.add("• 还没有设置健身目标，去「健身目标」页设置每日热量与运动目标吧");
             }
         } catch (Exception e) {
             e.printStackTrace();

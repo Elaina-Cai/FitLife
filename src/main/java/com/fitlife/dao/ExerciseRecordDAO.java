@@ -17,9 +17,9 @@ public class ExerciseRecordDAO {
     public boolean insert(ExerciseRecord record) throws SQLException {
 
         String sql = "INSERT INTO exercise_record " +
-                "(user_id, exercise_name, exercise_type, duration, " +
+                "(user_id, exercise_name, exercise_type, duration, met, calories, " +
                 "exercise_date, remark) " +
-                "VALUES (?, ?, ?, ?, ?, ?)";
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
 
         try (Connection conn = DBUtil.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -28,8 +28,10 @@ public class ExerciseRecordDAO {
             ps.setString(2, record.getExerciseName());
             ps.setString(3, record.getExerciseType());
             ps.setInt(4, record.getDuration());
-            ps.setDate(5, java.sql.Date.valueOf(record.getExerciseDate()));
-            ps.setString(6, record.getRemark());
+            ps.setBigDecimal(5, record.getMet());
+            ps.setBigDecimal(6, record.getCalories());
+            ps.setDate(7, java.sql.Date.valueOf(record.getExerciseDate()));
+            ps.setString(8, record.getRemark());
 
             return ps.executeUpdate() > 0;
         }
@@ -122,7 +124,7 @@ public class ExerciseRecordDAO {
 
         String sql = "UPDATE exercise_record " +
                 "SET exercise_name = ?, exercise_type = ?, duration = ?, " +
-                "exercise_date = ?, remark = ? " +
+                "met = ?, calories = ?, exercise_date = ?, remark = ? " +
                 "WHERE id = ? AND user_id = ?";
 
         try (Connection conn = DBUtil.getConnection();
@@ -131,10 +133,12 @@ public class ExerciseRecordDAO {
             ps.setString(1, record.getExerciseName());
             ps.setString(2, record.getExerciseType());
             ps.setInt(3, record.getDuration());
-            ps.setDate(4, java.sql.Date.valueOf(record.getExerciseDate()));
-            ps.setString(5, record.getRemark());
-            ps.setLong(6, record.getId());
-            ps.setLong(7, record.getUserId());
+            ps.setBigDecimal(4, record.getMet());
+            ps.setBigDecimal(5, record.getCalories());
+            ps.setDate(6, java.sql.Date.valueOf(record.getExerciseDate()));
+            ps.setString(7, record.getRemark());
+            ps.setLong(8, record.getId());
+            ps.setLong(9, record.getUserId());
 
             return ps.executeUpdate() > 0;
         }
@@ -260,6 +264,59 @@ public class ExerciseRecordDAO {
         return dateList;
     }
 
+    // 统计用户某一天的运动消耗（千卡），没有可计算的记录时返回 null
+    public java.math.BigDecimal sumCaloriesByUserIdAndDate(
+            Long userId, java.time.LocalDate exerciseDate
+    ) throws SQLException {
+
+        String sql = "SELECT SUM(calories) AS total_calories " +
+                "FROM exercise_record " +
+                "WHERE user_id = ? AND exercise_date = ?";
+
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setLong(1, userId);
+            ps.setDate(2, java.sql.Date.valueOf(exerciseDate));
+
+            try (ResultSet rs = ps.executeQuery()) {
+
+                if (rs.next()) {
+                    return rs.getBigDecimal("total_calories");
+                }
+
+                return null;
+            }
+        }
+    }
+
+    // 统计用户某个日期范围内的运动消耗（千卡），没有可计算的记录时返回 null
+    public java.math.BigDecimal sumCaloriesByUserIdAndDateRange(
+            Long userId, java.time.LocalDate startDate, java.time.LocalDate endDate
+    ) throws SQLException {
+
+        String sql = "SELECT SUM(calories) AS total_calories " +
+                "FROM exercise_record " +
+                "WHERE user_id = ? AND exercise_date BETWEEN ? AND ?";
+
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setLong(1, userId);
+            ps.setDate(2, java.sql.Date.valueOf(startDate));
+            ps.setDate(3, java.sql.Date.valueOf(endDate));
+
+            try (ResultSet rs = ps.executeQuery()) {
+
+                if (rs.next()) {
+                    return rs.getBigDecimal("total_calories");
+                }
+
+                return null;
+            }
+        }
+    }
+
     // 将结果集当前行映射为 ExerciseRecord 对象
     private ExerciseRecord mapRow(ResultSet rs) throws SQLException {
 
@@ -270,6 +327,8 @@ public class ExerciseRecordDAO {
         record.setExerciseName(rs.getString("exercise_name"));
         record.setExerciseType(rs.getString("exercise_type"));
         record.setDuration(rs.getInt("duration"));
+        record.setMet(rs.getBigDecimal("met"));
+        record.setCalories(rs.getBigDecimal("calories"));
         record.setExerciseDate(rs.getDate("exercise_date").toLocalDate());
         record.setRemark(rs.getString("remark"));
 

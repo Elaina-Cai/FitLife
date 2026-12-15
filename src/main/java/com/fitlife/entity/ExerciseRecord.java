@@ -1,6 +1,7 @@
 
 package com.fitlife.entity;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -11,6 +12,8 @@ public class ExerciseRecord {
     private String exerciseName;
     private String exerciseType;
     private Integer duration;
+    private BigDecimal met;
+    private BigDecimal calories;
     private LocalDate exerciseDate;
     private String remark;
     private LocalDateTime createTime;
@@ -56,6 +59,22 @@ public class ExerciseRecord {
 
     public void setDuration(Integer duration) {
         this.duration = duration;
+    }
+
+    public BigDecimal getMet() {
+        return met;
+    }
+
+    public void setMet(BigDecimal met) {
+        this.met = met;
+    }
+
+    public BigDecimal getCalories() {
+        return calories;
+    }
+
+    public void setCalories(BigDecimal calories) {
+        this.calories = calories;
     }
 
     public LocalDate getExerciseDate() {

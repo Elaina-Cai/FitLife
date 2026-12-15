@@ -30,7 +30,9 @@ import javafx.util.StringConverter;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.Collections;
 import java.util.List;
 
@@ -111,26 +113,29 @@ public class DietController {
             e.printStackTrace();
         }
 
-        // 统计卡：今日摄入 / 目标摄入 / 完成度（全部来自后端记录）
+        // 统计卡：摄入量来自后端记录；目标与完成度只在设置了 fitness_goal 后显示，否则显示 --
         int caloriesShown = calories == null ? 0 : calories.intValue();
-        int caloriesGoalShown = 2000;
-        if (goal != null && goal.getDailyCaloriesGoal() != null
-                && goal.getDailyCaloriesGoal().compareTo(BigDecimal.ZERO) > 0) {
-            caloriesGoalShown = goal.getDailyCaloriesGoal().intValue();
-        }
-
-        int completion = (int) Math.round(caloriesShown * 100.0 / caloriesGoalShown);
-        completion = Math.max(0, Math.min(100, completion));
-
         statCalories.setText(String.valueOf(caloriesShown));
-        statCaloriesGoal.setText(String.valueOf(caloriesGoalShown));
-        statCompletion.setText(String.valueOf(completion));
         nutritionCenterValue.setText(String.valueOf(caloriesShown));
 
-        completionPie.setData(FXCollections.observableArrayList(
-                new PieChart.Data("已完成", Math.max(0, completion)),
-                new PieChart.Data("剩余", Math.max(0, 100 - completion))
-        ));
+        boolean hasCaloriesGoal = goal != null && goal.getDailyCaloriesGoal() != null
+                && goal.getDailyCaloriesGoal().compareTo(BigDecimal.ZERO) > 0;
+        if (hasCaloriesGoal) {
+            int caloriesGoalShown = goal.getDailyCaloriesGoal().intValue();
+            int completion = (int) Math.round(caloriesShown * 100.0 / caloriesGoalShown);
+            completion = Math.max(0, Math.min(100, completion));
+
+            statCaloriesGoal.setText(String.valueOf(caloriesGoalShown));
+            statCompletion.setText(String.valueOf(completion));
+            completionPie.setData(FXCollections.observableArrayList(
+                    new PieChart.Data("已完成", Math.max(0, completion)),
+                    new PieChart.Data("剩余", Math.max(0, 100 - completion))
+            ));
+        } else {
+            statCaloriesGoal.setText("--");
+            statCompletion.setText("--");
+            completionPie.setData(FXCollections.observableArrayList());
+        }
 
         // 营养比例（按供能比换算，没有饮食记录时全为 0）
         int carb = 0;
@@ -173,22 +178,22 @@ public class DietController {
         }
 
         for (DietRecord record : records) {
-            String foodName = "食物";
+            Food food = null;
             try {
-                Food food = foodDAO.findById(record.getFoodId());
-                if (food != null) {
-                    foodName = food.getFoodName();
-                }
+                food = foodDAO.findById(record.getFoodId());
             } catch (Exception e) {
                 e.printStackTrace();
             }
+
+            String foodName = food == null ? "食物" : food.getFoodName();
+            String imageFile = food == null ? null : food.getImageName();
 
             String desc = record.getCalories().intValue() + " 千卡 · 碳水 "
                     + strip(record.getCarbohydrate()) + "g · 蛋白质 "
                     + strip(record.getProtein()) + "g";
 
             recordList.getChildren().add(buildRow(foodName, desc,
-                    timeFor(record.getMealType()), UiUtil.foodImage(foodName), record.getId()));
+                    timeText(record.getRecordTime()), imageFile, record.getId()));
         }
     }
 
@@ -266,22 +271,12 @@ public class DietController {
         return value.stripTrailingZeros().toPlainString();
     }
 
-    private String timeFor(String mealType) {
-        if (mealType == null) {
-            return "";
+    // 记录时间直接来自 diet_record.record_time，没有记录时间时显示 --
+    private String timeText(LocalTime recordTime) {
+        if (recordTime == null) {
+            return "--";
         }
-        switch (mealType) {
-            case "早餐":
-                return "08:00";
-            case "午餐":
-                return "12:30";
-            case "晚餐":
-                return "18:00";
-            case "加餐":
-                return "16:00";
-            default:
-                return "";
-        }
+        return recordTime.format(DateTimeFormatter.ofPattern("HH:mm"));
     }
 
     @FXML
@@ -353,6 +348,10 @@ public class DietController {
         TextField weightField = new TextField("100");
         weightField.setPromptText("克");
 
+        TextField timeField = new TextField(
+                LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm")));
+        timeField.setPromptText("HH:mm");
+
         GridPane grid = new GridPane();
         grid.getStyleClass().add("form-grid");
         grid.setHgap(12);
@@ -360,6 +359,7 @@ public class DietController {
         grid.addRow(0, new Label("食物"), foodBox);
         grid.addRow(1, new Label("餐次"), mealBox);
         grid.addRow(2, new Label("重量（克）"), weightField);
+        grid.addRow(3, new Label("时间（HH:mm）"), timeField);
 
         dialog.getDialogPane().setContent(grid);
         ButtonType okType = new ButtonType("保存", ButtonBar.ButtonData.OK_DONE);
@@ -379,12 +379,21 @@ public class DietController {
 
             try {
                 BigDecimal weight = new BigDecimal(weightField.getText().trim());
+                LocalTime recordTime;
+                try {
+                    recordTime = LocalTime.parse(timeField.getText().trim(),
+                            DateTimeFormatter.ofPattern("H:mm"));
+                } catch (DateTimeParseException e) {
+                    showAlert("时间格式请使用 HH:mm，例如 12:30！");
+                    return;
+                }
                 dietService.addDietRecord(
                         UiSession.getUserId(),
                         food.getId(),
                         mealBox.getValue(),
                         weight,
-                        selectedDate
+                        selectedDate,
+                        recordTime
                 );
                 refresh();
             } catch (NumberFormatException e) {

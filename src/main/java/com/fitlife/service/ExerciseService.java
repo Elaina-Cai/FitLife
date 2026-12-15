@@ -1,9 +1,14 @@
 
 package com.fitlife.service;
 
+import com.fitlife.dao.BodyMetricDAO;
 import com.fitlife.dao.ExerciseRecordDAO;
+import com.fitlife.dao.UserDAO;
+import com.fitlife.entity.BodyMetric;
 import com.fitlife.entity.ExerciseRecord;
+import com.fitlife.entity.User;
 
+import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.time.DayOfWeek;
 import java.time.temporal.TemporalAdjusters;
@@ -14,6 +19,9 @@ import java.util.Set;
 public class ExerciseService {
 
     private ExerciseRecordDAO exerciseRecordDAO = new ExerciseRecordDAO();
+    private ExerciseMetService exerciseMetService = new ExerciseMetService();
+    private BodyMetricDAO bodyMetricDAO = new BodyMetricDAO();
+    private UserDAO userDAO = new UserDAO();
 
     // 新增运动记录（传入记录对象）
     public boolean addExercise(ExerciseRecord record) throws SQLException {
@@ -49,7 +57,25 @@ public class ExerciseService {
             throw new IllegalArgumentException("运动日期不能为空！");
         }
 
+        // 按 MET 公式补全消耗快照（体重优先取最近一次身体指标，没有则取用户资料体重）
+        fillMetAndCalories(record);
+
         return exerciseRecordDAO.insert(record);
+    }
+
+    // 补全 MET 系数与运动消耗快照
+    private void fillMetAndCalories(ExerciseRecord record) throws SQLException {
+
+        if (record.getMet() == null) {
+            record.setMet(exerciseMetService.getMet(
+                    record.getExerciseName(), record.getExerciseType()));
+        }
+
+        if (record.getCalories() == null) {
+            BigDecimal weight = getCurrentWeight(record.getUserId());
+            record.setCalories(exerciseMetService.calculateCalories(
+                    record.getMet(), weight, record.getDuration()));
+        }
     }
 
     // 新增运动记录（按字段传参的便捷方式）
@@ -143,6 +169,9 @@ public class ExerciseService {
         record.setDuration(duration);
         record.setExerciseDate(exerciseDate);
         record.setRemark(remark);
+
+        // 项目或时长变化后按同一公式重算消耗
+        fillMetAndCalories(record);
 
         return exerciseRecordDAO.update(record);
     }
@@ -247,6 +276,41 @@ public class ExerciseService {
         );
 
         return thisWeekDuration - lastWeekDuration;
+    }
+
+    // 取用户当前体重：优先最近一条身体指标，没有则取 user 表资料体重，都没有返回 null
+    public BigDecimal getCurrentWeight(Long userId) throws SQLException {
+
+        if (userId == null || userId <= 0) {
+            throw new IllegalArgumentException("用户 ID 不合法！");
+        }
+
+        BodyMetric latest = bodyMetricDAO.findLatestByUserId(userId);
+
+        if (latest != null && latest.getWeight() != null) {
+            return latest.getWeight();
+        }
+
+        User user = userDAO.findById(userId);
+
+        return user == null ? null : user.getWeight();
+    }
+
+    // 统计用户某一天的运动消耗（千卡），没有可计算的记录时返回 null
+    public BigDecimal getDailyCalories(
+            Long userId,
+            java.time.LocalDate exerciseDate
+    ) throws SQLException {
+
+        if (userId == null || userId <= 0) {
+            throw new IllegalArgumentException("用户 ID 不合法！");
+        }
+
+        if (exerciseDate == null) {
+            throw new IllegalArgumentException("统计日期不能为空！");
+        }
+
+        return exerciseRecordDAO.sumCaloriesByUserIdAndDate(userId, exerciseDate);
     }
 
     // 统计用户连续打卡天数（从今天往前数；今天还没有记录时从昨天开始数）

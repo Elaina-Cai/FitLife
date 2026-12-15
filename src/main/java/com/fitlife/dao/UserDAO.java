@@ -160,6 +160,7 @@ public class UserDAO {
         }
 
         user.setGender(rs.getString("gender"));
+        user.setAvatar(rs.getString("avatar"));
 
         Timestamp createTime = rs.getTimestamp("create_time");
         if (createTime != null) {

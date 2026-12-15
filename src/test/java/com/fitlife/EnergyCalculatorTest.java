@@ -1,0 +1,33 @@
+package com.fitlife;
+
+import com.fitlife.service.EnergyCalculator;
+import com.fitlife.service.ExerciseMetService;
+
+import java.math.BigDecimal;
+
+public class EnergyCalculatorTest {
+
+    public static void main(String[] args) throws Exception {
+
+        // testuser：女，165cm，52.5kg，20 岁
+        double bmr = EnergyCalculator.calcBmr(52.5, 165, 20, "女");
+        double tdee = EnergyCalculator.calcTdee(bmr, 1.375);
+        double calories = EnergyCalculator.suggestCalories(tdee, bmr, "减脂");
+        double protein = EnergyCalculator.suggestProtein(52.5, "减脂");
+        double fat = EnergyCalculator.suggestFat(52.5);
+        double carb = EnergyCalculator.suggestCarb(calories, protein, fat);
+
+        System.out.printf("BMR=%.1f 千卡，TDEE=%.1f 千卡%n", bmr, tdee);
+        System.out.printf("减脂建议：热量=%.0f 千卡，蛋白质=%.0f g，脂肪=%.0f g，碳水=%.0f g%n",
+                calories, protein, fat, carb);
+
+        ExerciseMetService metService = new ExerciseMetService();
+
+        BigDecimal met = metService.getMet("慢跑", "有氧");
+        BigDecimal kcal = metService.calculateCalories(met, new BigDecimal("52.5"), 45);
+        System.out.println("慢跑 MET=" + met + "，52.5kg 45 分钟消耗=" + kcal + " 千卡");
+
+        System.out.println("未知项目（类型有氧）MET=" + metService.getMet("随便动动", "有氧"));
+        System.out.println("缺体重时消耗=" + metService.calculateCalories(met, null, 45));
+    }
+}

@@ -2,9 +2,12 @@ package com.fitlife.controller;
 
 import com.fitlife.entity.BodyMetric;
 import com.fitlife.entity.FitnessGoal;
+import com.fitlife.entity.User;
 import com.fitlife.service.BodyMetricService;
+import com.fitlife.service.EnergyCalculator;
 import com.fitlife.service.ExerciseService;
 import com.fitlife.service.FitnessGoalService;
+import com.fitlife.service.UserService;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.scene.chart.LineChart;
@@ -12,8 +15,10 @@ import javafx.scene.chart.NumberAxis;
 import javafx.scene.chart.PieChart;
 import javafx.scene.chart.XYChart;
 import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
@@ -53,6 +58,12 @@ public class GoalController {
     private Label weeklyRule;
 
     @FXML
+    private Label calorieRule;
+
+    @FXML
+    private Label exerciseRule;
+
+    @FXML
     private Label goalNameLabel;
 
     @FXML
@@ -67,6 +78,7 @@ public class GoalController {
     private final FitnessGoalService goalService = new FitnessGoalService();
     private final ExerciseService exerciseService = new ExerciseService();
     private final BodyMetricService bodyMetricService = new BodyMetricService();
+    private final UserService userService = new UserService();
 
     private FitnessGoal currentGoal;
 
@@ -81,7 +93,6 @@ public class GoalController {
         long userId = UiSession.getUserId();
         LocalDate today = LocalDate.now();
 
-        int weeklyGoal = 4;
         int weeklyCount = 0;
         currentGoal = null;
 
@@ -92,37 +103,13 @@ public class GoalController {
             e.printStackTrace();
         }
 
-        if (currentGoal != null && currentGoal.getWeeklyExerciseDays() != null) {
-            weeklyGoal = currentGoal.getWeeklyExerciseDays();
-        }
-
-        int pct = (int) Math.round(weeklyCount * 100.0 / weeklyGoal);
-        pct = Math.max(0, Math.min(100, pct));
-
-        if (pct <= 0) {
-            goalPie.setData(FXCollections.observableArrayList(
-                    new PieChart.Data("未完成", 100)));
-        } else {
-            goalPie.setData(FXCollections.observableArrayList(
-                    new PieChart.Data("已完成", pct),
-                    new PieChart.Data("未完成", 100 - pct)));
-        }
-
-        progressPct.setText(pct + "%");
-        progressPct2.setText(pct + "%");
-        progressDays.setText(String.valueOf(weeklyCount));
-        // 分母与目标里的每周运动天数保持一致
-        progressGoalDays.setText("/ " + weeklyGoal + " 天");
-        goalProgress.setProgress(pct / 100.0);
-        weeklyRule.setText("每周运动 ≥ " + weeklyGoal + " 次");
-
         // 目标名称与周期（来自 fitness_goal 表）
         if (currentGoal == null) {
             goalNameLabel.setText("未设置目标");
             goalPeriodLabel.setText("点击「修改目标」设置");
         } else {
             String name = currentGoal.getGoalName();
-            goalNameLabel.setText(name == null || name.trim().isEmpty() ? "减脂塑形" : name);
+            goalNameLabel.setText(name == null || name.trim().isEmpty() ? "未设置目标" : name);
             DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy.MM.dd");
             if (currentGoal.getStartDate() != null && currentGoal.getEndDate() != null) {
                 goalPeriodLabel.setText(currentGoal.getStartDate().format(formatter)
@@ -130,6 +117,55 @@ public class GoalController {
             } else {
                 goalPeriodLabel.setText("未设置");
             }
+        }
+
+        // 完成度：只在设置了每周运动天数时计算，否则显示 --
+        Integer weeklyGoal = currentGoal == null ? null : currentGoal.getWeeklyExerciseDays();
+        if (weeklyGoal == null || weeklyGoal <= 0) {
+            goalPie.setData(FXCollections.observableArrayList());
+            progressPct.setText("--");
+            progressPct2.setText("--");
+            progressDays.setText("--");
+            progressGoalDays.setText("");
+            goalProgress.setProgress(0);
+            weeklyRule.setText("尚未设置每周运动目标");
+        } else {
+            int pct = (int) Math.round(weeklyCount * 100.0 / weeklyGoal);
+            pct = Math.max(0, Math.min(100, pct));
+
+            if (pct <= 0) {
+                goalPie.setData(FXCollections.observableArrayList(
+                        new PieChart.Data("未完成", 100)));
+            } else {
+                goalPie.setData(FXCollections.observableArrayList(
+                        new PieChart.Data("已完成", pct),
+                        new PieChart.Data("未完成", 100 - pct)));
+            }
+
+            progressPct.setText(pct + "%");
+            progressPct2.setText(pct + "%");
+            progressDays.setText(String.valueOf(weeklyCount));
+            // 分母与目标里的每周运动天数保持一致
+            progressGoalDays.setText("/ " + weeklyGoal + " 天");
+            goalProgress.setProgress(pct / 100.0);
+            weeklyRule.setText("每周运动 ≥ " + weeklyGoal + " 次");
+        }
+
+        // 目标详情后两条同样来自 fitness_goal，不再写死文案
+        if (currentGoal == null || currentGoal.getDailyCaloriesGoal() == null
+                || currentGoal.getDailyCaloriesGoal().doubleValue() <= 0) {
+            calorieRule.setText("尚未设置每日热量目标");
+        } else {
+            calorieRule.setText("每日摄入热量 ≤ "
+                    + currentGoal.getDailyCaloriesGoal().stripTrailingZeros().toPlainString()
+                    + " 千卡");
+        }
+
+        if (currentGoal == null || currentGoal.getDailyExerciseMinutes() == null
+                || currentGoal.getDailyExerciseMinutes() <= 0) {
+            exerciseRule.setText("尚未设置每日运动目标");
+        } else {
+            exerciseRule.setText("每日运动 ≥ " + currentGoal.getDailyExerciseMinutes() + " 分钟");
         }
     }
 
@@ -249,6 +285,50 @@ public class GoalController {
                 currentGoal != null && currentGoal.getDailyFatGoal() != null
                         ? currentGoal.getDailyFatGoal().intValue() : 60));
 
+        // 按 Mifflin-St Jeor 公式估算：活动系数 + 目标方向 + 一键填入
+        ComboBox<String> activityBox = new ComboBox<>(FXCollections.observableArrayList(
+                "久坐（1.2）", "轻度活动（1.375）", "中度活动（1.55）", "高强度（1.725）"));
+        activityBox.setValue("轻度活动（1.375）");
+        activityBox.setMaxWidth(Double.MAX_VALUE);
+        ComboBox<String> modeBox = new ComboBox<>(FXCollections.observableArrayList(
+                "减脂", "维持", "增肌"));
+        modeBox.setValue("减脂");
+        modeBox.setMaxWidth(Double.MAX_VALUE);
+        Button calcButton = new Button("按我的资料计算");
+        calcButton.getStyleClass().add("btn-outline");
+        calcButton.setOnAction(e -> {
+            try {
+                User user = userService.getById(UiSession.getUserId());
+                BodyMetric latest = bodyMetricService.getLatest(UiSession.getUserId());
+                BigDecimal weight = latest != null && latest.getWeight() != null
+                        ? latest.getWeight() : (user == null ? null : user.getWeight());
+
+                if (user == null || user.getHeight() == null || weight == null
+                        || user.getAge() == null || user.getGender() == null) {
+                    showAlert("请先在个人中心完善身高、体重、年龄、性别资料！");
+                    return;
+                }
+
+                double bmr = EnergyCalculator.calcBmr(
+                        weight.doubleValue(), user.getHeight().doubleValue(),
+                        user.getAge(), user.getGender());
+                double tdee = EnergyCalculator.calcTdee(bmr, activityFactor(activityBox.getValue()));
+                String mode = modeBox.getValue();
+                double calories = EnergyCalculator.suggestCalories(tdee, bmr, mode);
+                double protein = EnergyCalculator.suggestProtein(weight.doubleValue(), mode);
+                double fat = EnergyCalculator.suggestFat(weight.doubleValue());
+                double carb = EnergyCalculator.suggestCarb(calories, protein, fat);
+
+                caloriesField.setText(String.valueOf(Math.round(calories)));
+                proteinField.setText(String.valueOf(Math.round(protein)));
+                carbField.setText(String.valueOf(Math.round(carb)));
+                fatField.setText(String.valueOf(Math.round(fat)));
+            } catch (Exception ex) {
+                showAlert("计算失败，请检查数据库连接！");
+                ex.printStackTrace();
+            }
+        });
+
         GridPane grid = new GridPane();
         grid.getStyleClass().add("form-grid");
         grid.setHgap(12);
@@ -262,6 +342,9 @@ public class GoalController {
         grid.addRow(6, new Label("每日蛋白质目标（克）"), proteinField);
         grid.addRow(7, new Label("每日碳水目标（克）"), carbField);
         grid.addRow(8, new Label("每日脂肪目标（克）"), fatField);
+        grid.addRow(9, new Label("活动水平"), activityBox);
+        grid.addRow(10, new Label("目标方向"), modeBox);
+        grid.add(calcButton, 1, 11);
 
         dialog.getDialogPane().setContent(grid);
         ButtonType okType = new ButtonType("保存", ButtonBar.ButtonData.OK_DONE);
@@ -296,6 +379,26 @@ public class GoalController {
                 e.printStackTrace();
             }
         });
+    }
+
+    // 从「轻度活动（1.375）」这类选项文字中取出活动系数
+    private double activityFactor(String text) {
+        if (text == null) {
+            return 1.375;
+        }
+        if (text.contains("1.2")) {
+            return 1.2;
+        }
+        if (text.contains("1.375")) {
+            return 1.375;
+        }
+        if (text.contains("1.55")) {
+            return 1.55;
+        }
+        if (text.contains("1.725")) {
+            return 1.725;
+        }
+        return 1.375;
     }
 
     private void showAlert(String message) {
