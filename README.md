@@ -175,9 +175,11 @@ java -cp "target/classes;target/test-classes;<mysql-connector-j.jar>" com.fitlif
 ### 2. 本地一键启动（推荐，只在自己电脑上用）
 
 - 在 IDEA 右上角的运行配置里选择「**FitLife（一键启动）**」，点击运行即可：`com.fitlife.FitLifeLauncher` 会在同一个进程里先启动内嵌服务端，再打开客户端并自动连接本机服务端；关闭窗口后内嵌服务端自动停止。
-- 内嵌服务端只监听 `127.0.0.1:8080`（端口取 `application.properties` 的 `server.port`，被其他程序占用时自动改用随机空闲端口；若该端口已有 FitLife 服务端在运行则直接复用），局域网其他机器无法访问，也不会弹出防火墙提示。
-- 命令行等价方式：`mvn javafx:run`。
-- 运行配置已随项目共享在 `.idea/runConfigurations/`（`FitLife（一键启动）` 与 `FitLife 服务端`）；若 IDEA 运行列表里没出现，执行 File → Reload All from Disk 或重新打开项目即可。
+- 内嵌服务端默认只监听 `127.0.0.1:8080`（端口取 `application.properties` 的 `server.port`，被其他程序占用时自动改用随机空闲端口；若该端口已有 FitLife 服务端在运行则直接复用），局域网其他机器无法访问，也不会弹出防火墙提示。
+- 如果想让**同一局域网**的其他电脑访问你电脑上的服务端，改选运行配置「**FitLife（一键启动·局域网可访问）**」（等价于加 VM 参数 `-Dfitlife.server.host=0.0.0.0` 或环境变量 `FITLIFE_SERVER_HOST=0.0.0.0`）：服务端改为监听 `0.0.0.0`，控制台会打印本机局域网访问地址，防火墙放行 8080 后别人在「服务器设置」填 `http://<你的局域网IP>:8080` 即可。
+- 跨网络让别人访问仍用内网穿透（frp/cpolar/Tailscale 等）把公网地址映射到本机 8080，或把服务端部署到公网云主机；具体见下方「分别启动服务端与客户端」。
+- 命令行等价方式：`mvn javafx:run`（需局域网访问时加 `-Dfitlife.server.host=0.0.0.0`）。
+- 运行配置已随项目共享在 `.idea/runConfigurations/`（`FitLife（一键启动）`、`FitLife（一键启动·局域网可访问）` 与 `FitLife 服务端`）；若 IDEA 运行列表里没出现，执行 File → Reload All from Disk 或重新打开项目即可。
 - 一键启动模式下客户端强制连接本机内嵌服务端，登录页「服务器设置」中保存的地址不生效；需要连接其他服务器时请用下面的分别启动方式。
 - 之后使用演示账号 `testuser / 123456` 登录即可。
 
