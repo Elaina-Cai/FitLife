@@ -126,20 +126,25 @@ WHERE username = 'testuser';
 
 -- =========================================================
 -- 5. 最近 30 天的演示记录（先清理再写入，可重复执行）
---    说明：演示数据只写入 testuser 一个账号，其他用户/新注册用户的页面从 0 开始统计
+--    说明：演示数据只写入 testuser 一个账号，其他用户/新注册用户的页面从 0 开始统计；
+--    清理时也只删除 testuser 的最近 30 天记录，避免重跑脚本误删其他账号的真实记录
 -- =========================================================
 
 SET @today = CURDATE();
 SET @weekMon = DATE_SUB(@today, INTERVAL WEEKDAY(@today) DAY);
+SET @demoUserId = (SELECT id FROM user WHERE username = 'testuser');
 
 DELETE FROM diet_record
-WHERE record_date BETWEEN DATE_SUB(@today, INTERVAL 30 DAY) AND @today;
+WHERE user_id = @demoUserId
+  AND record_date BETWEEN DATE_SUB(@today, INTERVAL 30 DAY) AND @today;
 
 DELETE FROM exercise_record
-WHERE exercise_date BETWEEN DATE_SUB(@today, INTERVAL 30 DAY) AND @today;
+WHERE user_id = @demoUserId
+  AND exercise_date BETWEEN DATE_SUB(@today, INTERVAL 30 DAY) AND @today;
 
 DELETE FROM body_metric
-WHERE record_date BETWEEN DATE_SUB(@today, INTERVAL 30 DAY) AND @today;
+WHERE user_id = @demoUserId
+  AND record_date BETWEEN DATE_SUB(@today, INTERVAL 30 DAY) AND @today;
 
 -- 5.1 身体指标：最近 7 天的体重（kg）与体脂率（%）
 INSERT INTO body_metric (user_id, record_date, weight, body_fat)
