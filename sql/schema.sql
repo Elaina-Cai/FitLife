@@ -70,3 +70,26 @@ CREATE TABLE IF NOT EXISTS diet_record (
 
     INDEX idx_diet_user_date(user_id, record_date)
     ) ENGINE=InnoDB;
+
+-- 健身目标表
+CREATE TABLE IF NOT EXISTS fitness_goal (
+                                           id BIGINT PRIMARY KEY AUTO_INCREMENT,
+                                           user_id BIGINT NOT NULL UNIQUE,
+                                           weekly_exercise_days INT NOT NULL DEFAULT 3,
+    daily_exercise_minutes INT NOT NULL DEFAULT 30,
+    daily_calories_goal DECIMAL(10,2) NOT NULL DEFAULT 0,
+    daily_protein_goal DECIMAL(10,2) NOT NULL DEFAULT 0,
+    daily_carbohydrate_goal DECIMAL(10,2) NOT NULL DEFAULT 0,
+    daily_fat_goal DECIMAL(10,2) NOT NULL DEFAULT 0,
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_goal_user
+    FOREIGN KEY (user_id) REFERENCES user(id),
+
+    CONSTRAINT chk_goal_weekly_days
+    CHECK (weekly_exercise_days BETWEEN 1 AND 7),
+
+    CONSTRAINT chk_goal_daily_minutes
+    CHECK (daily_exercise_minutes > 0)
+    ) ENGINE=InnoDB;

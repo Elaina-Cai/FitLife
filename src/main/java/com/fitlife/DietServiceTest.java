@@ -18,6 +18,7 @@ public class DietServiceTest {
         testFindByDate();
         testDailySummary();
         testDietRecordCrud();
+        testWeeklyStatistics();
 
     }
 
@@ -127,6 +128,25 @@ public class DietServiceTest {
 
         } catch (Exception e) {
             System.out.println("每日营养汇总查询失败！");
+            e.printStackTrace();
+        }
+    }
+
+    // 测试每周饮食统计
+    public static void testWeeklyStatistics() {
+
+        try {
+            DietService service = new DietService();
+
+            int recordDays = service.getWeeklyRecordDays(1L, LocalDate.now());
+            BigDecimal weeklyCalories = service.getWeeklyCalories(1L, LocalDate.now());
+
+            System.out.println("每周饮食统计成功！");
+            System.out.println("本周有饮食记录的天数：" + recordDays + " 天");
+            System.out.println("本周摄入总热量：" + weeklyCalories + " 千卡");
+
+        } catch (Exception e) {
+            System.out.println("每周饮食统计失败！");
             e.printStackTrace();
         }
     }

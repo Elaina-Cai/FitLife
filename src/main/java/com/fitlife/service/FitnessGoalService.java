@@ -1,0 +1,139 @@
+
+package com.fitlife.service;
+
+import com.fitlife.dao.FitnessGoalDAO;
+import com.fitlife.entity.FitnessGoal;
+
+import java.math.BigDecimal;
+import java.sql.SQLException;
+
+public class FitnessGoalService {
+
+    private FitnessGoalDAO fitnessGoalDAO = new FitnessGoalDAO();
+    private ExerciseService exerciseService = new ExerciseService();
+
+    // 查询用户的健身目标
+    public FitnessGoal getGoal(Long userId) throws SQLException {
+
+        if (userId == null || userId <= 0) {
+            throw new IllegalArgumentException("用户 ID 不合法！");
+        }
+
+        return fitnessGoalDAO.findByUserId(userId);
+    }
+
+    // 保存健身目标（没有则新增，已有则修改）
+    public boolean saveGoal(
+            Long userId,
+            Integer weeklyExerciseDays,
+            Integer dailyExerciseMinutes,
+            BigDecimal dailyCaloriesGoal,
+            BigDecimal dailyProteinGoal,
+            BigDecimal dailyCarbohydrateGoal,
+            BigDecimal dailyFatGoal
+    ) throws SQLException {
+
+        if (userId == null || userId <= 0) {
+            throw new IllegalArgumentException("用户 ID 不合法！");
+        }
+
+        if (weeklyExerciseDays == null
+                || weeklyExerciseDays < 1 || weeklyExerciseDays > 7) {
+            throw new IllegalArgumentException("每周运动天数必须在 1 到 7 之间！");
+        }
+
+        if (dailyExerciseMinutes == null || dailyExerciseMinutes <= 0) {
+            throw new IllegalArgumentException("每日运动时长必须大于 0！");
+        }
+
+        if (dailyCaloriesGoal == null
+                || dailyCaloriesGoal.compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("每日热量目标不能小于 0！");
+        }
+
+        if (dailyProteinGoal == null
+                || dailyProteinGoal.compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("每日蛋白质目标不能小于 0！");
+        }
+
+        if (dailyCarbohydrateGoal == null
+                || dailyCarbohydrateGoal.compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("每日碳水目标不能小于 0！");
+        }
+
+        if (dailyFatGoal == null
+                || dailyFatGoal.compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("每日脂肪目标不能小于 0！");
+        }
+
+        FitnessGoal goal = new FitnessGoal();
+        goal.setUserId(userId);
+        goal.setWeeklyExerciseDays(weeklyExerciseDays);
+        goal.setDailyExerciseMinutes(dailyExerciseMinutes);
+        goal.setDailyCaloriesGoal(dailyCaloriesGoal);
+        goal.setDailyProteinGoal(dailyProteinGoal);
+        goal.setDailyCarbohydrateGoal(dailyCarbohydrateGoal);
+        goal.setDailyFatGoal(dailyFatGoal);
+
+        FitnessGoal existing = fitnessGoalDAO.findByUserId(userId);
+
+        // 没有目标则新增，已有目标则修改
+        if (existing == null) {
+            return fitnessGoalDAO.insert(goal);
+        }
+
+        goal.setId(existing.getId());
+        return fitnessGoalDAO.update(goal);
+    }
+
+    // 判断用户某一周的运动次数是否达到目标
+    public boolean isWeeklyExerciseGoalReached(
+            Long userId,
+            java.time.LocalDate dateInWeek
+    ) throws SQLException {
+
+        if (userId == null || userId <= 0) {
+            throw new IllegalArgumentException("用户 ID 不合法！");
+        }
+
+        if (dateInWeek == null) {
+            throw new IllegalArgumentException("查询日期不能为空！");
+        }
+
+        FitnessGoal goal = fitnessGoalDAO.findByUserId(userId);
+
+        if (goal == null) {
+            return false;
+        }
+
+        int weeklyCount = exerciseService.getWeeklyCount(userId, dateInWeek);
+
+        return weeklyCount >= goal.getWeeklyExerciseDays();
+    }
+
+    // 判断用户某一天的运动时长是否达到目标
+    public boolean isDailyExerciseGoalReached(
+            Long userId,
+            java.time.LocalDate exerciseDate
+    ) throws SQLException {
+
+        if (userId == null || userId <= 0) {
+            throw new IllegalArgumentException("用户 ID 不合法！");
+        }
+
+        if (exerciseDate == null) {
+            throw new IllegalArgumentException("查询日期不能为空！");
+        }
+
+        FitnessGoal goal = fitnessGoalDAO.findByUserId(userId);
+
+        if (goal == null) {
+            return false;
+        }
+
+        int dailyDuration = exerciseService.getDailyDuration(userId, exerciseDate);
+
+        return dailyDuration >= goal.getDailyExerciseMinutes();
+    }
+
+}
