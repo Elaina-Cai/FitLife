@@ -1,11 +1,15 @@
 package com.fitlife.controller;
 
+import com.fitlife.entity.BodyMetric;
 import com.fitlife.entity.DailyNutritionSummary;
 import com.fitlife.entity.ExerciseRecord;
 import com.fitlife.entity.FitnessGoal;
+import com.fitlife.entity.User;
+import com.fitlife.service.BodyMetricService;
 import com.fitlife.service.DietService;
 import com.fitlife.service.ExerciseService;
 import com.fitlife.service.FitnessGoalService;
+import com.fitlife.service.UserService;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.geometry.Rectangle2D;
@@ -65,6 +69,9 @@ public class HomeController {
     private Label statWeight;
 
     @FXML
+    private Label statWeightChange;
+
+    @FXML
     private Label statWeek;
 
     @FXML
@@ -94,6 +101,8 @@ public class HomeController {
     private final DietService dietService = new DietService();
     private final ExerciseService exerciseService = new ExerciseService();
     private final FitnessGoalService goalService = new FitnessGoalService();
+    private final BodyMetricService bodyMetricService = new BodyMetricService();
+    private final UserService userService = new UserService();
 
     @FXML
     private void initialize() {
@@ -121,6 +130,9 @@ public class HomeController {
         int weeklyCount = 0;
         FitnessGoal goal = null;
         DailyNutritionSummary summary = null;
+        BodyMetric latestMetric = null;
+        BigDecimal weightChange = null;
+        User user = null;
 
         try {
             calories = dietService.getDailyCalories(userId, today);
@@ -128,13 +140,15 @@ public class HomeController {
             weeklyCount = exerciseService.getWeeklyCount(userId, today);
             goal = goalService.getGoal(userId);
             summary = dietService.getDailySummary(userId, today);
+            latestMetric = bodyMetricService.getLatest(userId);
+            weightChange = bodyMetricService.getWeightChange(userId);
+            user = userService.getById(userId);
         } catch (Exception e) {
             e.printStackTrace();
         }
 
-        // 今日热量（无记录时展示示例值）
-        boolean hasDiet = calories != null && calories.compareTo(BigDecimal.ZERO) > 0;
-        int caloriesShown = hasDiet ? calories.intValue() : 1280;
+        // 今日热量（全部来自后端记录）
+        int caloriesShown = calories == null ? 0 : calories.intValue();
         int caloriesGoalShown = 2000;
         if (goal != null && goal.getDailyCaloriesGoal() != null
                 && goal.getDailyCaloriesGoal().compareTo(BigDecimal.ZERO) > 0) {
@@ -144,10 +158,10 @@ public class HomeController {
         statCaloriesGoal.setText("/ " + caloriesGoalShown + " 千卡");
         nutritionCenterValue.setText(String.valueOf(caloriesShown));
 
-        // 营养比例（按供能比换算；无数据用示例值）
-        int carb = 52;
-        int protein = 28;
-        int fat = 20;
+        // 营养比例（按供能比换算，没有饮食记录时全为 0）
+        int carb = 0;
+        int protein = 0;
+        int fat = 0;
         if (summary != null) {
             double c = summary.getTotalCarbohydrate().doubleValue() * 4;
             double p = summary.getTotalProtein().doubleValue() * 4;
@@ -170,29 +184,45 @@ public class HomeController {
         ));
 
         // 今日运动
-        boolean hasExercise = exerciseMinutes > 0;
-        int exerciseShown = hasExercise ? exerciseMinutes : 45;
         int exerciseGoalShown = 60;
         if (goal != null && goal.getDailyExerciseMinutes() != null
                 && goal.getDailyExerciseMinutes() > 0) {
             exerciseGoalShown = goal.getDailyExerciseMinutes();
         }
-        statExercise.setText(String.valueOf(exerciseShown));
+        statExercise.setText(String.valueOf(exerciseMinutes));
         statExerciseGoal.setText("/ " + exerciseGoalShown + " 分钟");
-        todayExercise.setText(String.valueOf(exerciseShown));
-        todayCalories.setText("消耗 " + Math.round(exerciseShown * 7.8) + " 千卡");
+        todayExercise.setText(String.valueOf(exerciseMinutes));
+        todayCalories.setText("消耗 " + Math.round(exerciseMinutes * 7.78) + " 千卡");
 
-        // 体重（演示值）
-        statWeight.setText(String.valueOf(UiSession.getWeight()));
+        // 体重：优先取最近一条身体指标，没有则取用户资料里的体重
+        BigDecimal weight = latestMetric != null && latestMetric.getWeight() != null
+                ? latestMetric.getWeight()
+                : (user == null ? null : user.getWeight());
+        if (weight == null) {
+            statWeight.setText("--");
+            statWeightChange.setText("");
+        } else {
+            statWeight.setText(weight.stripTrailingZeros().toPlainString());
+            if (weightChange != null && weightChange.compareTo(BigDecimal.ZERO) != 0) {
+                String arrow = weightChange.compareTo(BigDecimal.ZERO) < 0 ? "↓ " : "↑ ";
+                statWeightChange.setText(arrow
+                        + weightChange.abs().stripTrailingZeros().toPlainString());
+                statWeightChange.setStyle(weightChange.compareTo(BigDecimal.ZERO) < 0
+                        ? "-fx-font-size: 12px; -fx-text-fill: #35A56B; -fx-font-weight: bold;"
+                        : "-fx-font-size: 12px; -fx-text-fill: #E8734A; -fx-font-weight: bold;");
+            } else {
+                statWeightChange.setText("");
+            }
+        }
 
         // 本周达成
         int weekGoal = 7;
         if (goal != null && goal.getWeeklyExerciseDays() != null) {
             weekGoal = goal.getWeeklyExerciseDays();
         }
-        statWeek.setText((hasExercise ? weeklyCount : 4) + "/" + weekGoal);
+        statWeek.setText(weeklyCount + "/" + weekGoal);
 
-        // 今日运动柱状图：本周每天运动时长，全为 0 时用示例值
+        // 今日运动柱状图：本周每天运动时长（来自后端运动记录）
         int[] weekMinutes = new int[7];
         try {
             LocalDate monday = today.with(
@@ -208,27 +238,14 @@ public class HomeController {
             e.printStackTrace();
         }
 
-        boolean allZero = true;
-        int maxMinutes = 0;
-        for (int m : weekMinutes) {
-            if (m > 0) {
-                allZero = false;
-            }
-            maxMinutes = Math.max(maxMinutes, m);
-        }
-
-        int[] barData = allZero
-                ? new int[]{15, 22, 30, 25, 45, 38, 20}
-                : weekMinutes;
-
         XYChart.Series<String, Number> series = new XYChart.Series<>();
         String[] dayNames = {"一", "二", "三", "四", "五", "六", "日"};
         for (int i = 0; i < 7; i++) {
-            series.getData().add(new XYChart.Data<>(dayNames[i], barData[i]));
+            series.getData().add(new XYChart.Data<>(dayNames[i], weekMinutes[i]));
         }
         exerciseBar.setBarGap(0);
         exerciseBar.setCategoryGap(22);
-        exerciseBar.getData().add(series);
+        exerciseBar.getData().setAll(series);
     }
 
     @FXML

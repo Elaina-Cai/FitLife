@@ -92,26 +92,22 @@ public class ExerciseController {
             e.printStackTrace();
         }
 
-        // 统计卡
-        boolean hasExercise = dailyDuration > 0;
-        int durationShown = hasExercise ? dailyDuration : 45;
+        // 统计卡（全部来自后端记录）
         int durationGoal = 60;
         if (goal != null && goal.getDailyExerciseMinutes() != null
                 && goal.getDailyExerciseMinutes() > 0) {
             durationGoal = goal.getDailyExerciseMinutes();
         }
 
-        statDuration.setText(String.valueOf(durationShown));
+        statDuration.setText(String.valueOf(dailyDuration));
         statDurationGoal.setText("目标 " + durationGoal + " 分钟");
-        statCalories.setText(String.valueOf(Math.round(durationShown * 7.78)));
+        statCalories.setText(String.valueOf(Math.round(dailyDuration * 7.78)));
 
         int weekGoal = 7;
         if (goal != null && goal.getWeeklyExerciseDays() != null) {
             weekGoal = goal.getWeeklyExerciseDays();
         }
-        int completion = hasExercise
-                ? (int) Math.round(weeklyCount * 100.0 / weekGoal)
-                : 68;
+        int completion = (int) Math.round(weeklyCount * 100.0 / weekGoal);
         completion = Math.max(0, Math.min(100, completion));
         statCompletion.setText(String.valueOf(completion));
 
@@ -122,11 +118,12 @@ public class ExerciseController {
     private void fillRecords(List<ExerciseRecord> records) {
         recordList.getChildren().clear();
 
-        // 无记录时展示示例数据
+        // 没有记录时给出空状态提示，不再用示例数据冒充
         if (records == null || records.isEmpty()) {
-            recordList.getChildren().add(buildRow("跑步", "45 分钟 · 350 千卡", "今天", "exercise-run.png"));
-            recordList.getChildren().add(buildRow("力量训练", "60 分钟 · 420 千卡", "昨天", "exercise-strength.png"));
-            recordList.getChildren().add(buildRow("瑜伽", "30 分钟 · 120 千卡", "4月24日", "exercise-yoga.png"));
+            Label empty = new Label("还没有运动记录，点击右上角「记录运动」开始打卡吧");
+            empty.getStyleClass().add("card-subtitle");
+            empty.setPadding(new Insets(18, 4, 0, 4));
+            recordList.getChildren().add(empty);
             return;
         }
 
@@ -160,18 +157,13 @@ public class ExerciseController {
             e.printStackTrace();
         }
 
-        boolean allZero = true;
+        // 柱状图直接使用后端统计出的本周每天时长
+        int[] data = minutes;
+
         int maxMinutes = 0;
         for (int m : minutes) {
-            if (m > 0) {
-                allZero = false;
-            }
             maxMinutes = Math.max(maxMinutes, m);
         }
-
-        int[] data = allZero
-                ? new int[]{20, 35, 50, 45, 90, 60, 30}
-                : minutes;
 
         if (weeklyBar.getYAxis() instanceof NumberAxis) {
             NumberAxis axis = (NumberAxis) weeklyBar.getYAxis();

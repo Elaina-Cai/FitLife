@@ -6,6 +6,7 @@ import com.fitlife.entity.FitnessGoal;
 
 import java.math.BigDecimal;
 import java.sql.SQLException;
+import java.time.LocalDate;
 
 public class FitnessGoalService {
 
@@ -33,8 +34,54 @@ public class FitnessGoalService {
             BigDecimal dailyFatGoal
     ) throws SQLException {
 
+        return saveGoal(
+                userId,
+                "减脂塑形",
+                LocalDate.now(),
+                LocalDate.now().plusDays(90),
+                weeklyExerciseDays,
+                dailyExerciseMinutes,
+                dailyCaloriesGoal,
+                dailyProteinGoal,
+                dailyCarbohydrateGoal,
+                dailyFatGoal
+        );
+    }
+
+    // 保存健身目标（含目标名称与周期）
+    public boolean saveGoal(
+            Long userId,
+            String goalName,
+            LocalDate startDate,
+            LocalDate endDate,
+            Integer weeklyExerciseDays,
+            Integer dailyExerciseMinutes,
+            BigDecimal dailyCaloriesGoal,
+            BigDecimal dailyProteinGoal,
+            BigDecimal dailyCarbohydrateGoal,
+            BigDecimal dailyFatGoal
+    ) throws SQLException {
+
         if (userId == null || userId <= 0) {
             throw new IllegalArgumentException("用户 ID 不合法！");
+        }
+
+        if (goalName == null || goalName.trim().isEmpty()) {
+            goalName = "减脂塑形";
+        } else {
+            goalName = goalName.trim();
+        }
+
+        if (goalName.length() > 50) {
+            throw new IllegalArgumentException("目标名称不能超过 50 个字符！");
+        }
+
+        if (startDate == null || endDate == null) {
+            throw new IllegalArgumentException("目标周期不能为空！");
+        }
+
+        if (startDate.isAfter(endDate)) {
+            throw new IllegalArgumentException("开始日期不能晚于结束日期！");
         }
 
         if (weeklyExerciseDays == null
@@ -68,6 +115,9 @@ public class FitnessGoalService {
 
         FitnessGoal goal = new FitnessGoal();
         goal.setUserId(userId);
+        goal.setGoalName(goalName);
+        goal.setStartDate(startDate);
+        goal.setEndDate(endDate);
         goal.setWeeklyExerciseDays(weeklyExerciseDays);
         goal.setDailyExerciseMinutes(dailyExerciseMinutes);
         goal.setDailyCaloriesGoal(dailyCaloriesGoal);

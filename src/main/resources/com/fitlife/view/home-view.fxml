@@ -9,6 +9,7 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.image.Image?>
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
@@ -98,9 +99,11 @@
         <HBox spacing="14">
 
             <HBox styleClass="stat-card" HBox.hgrow="ALWAYS" alignment="CENTER_LEFT" spacing="14">
-                <HBox styleClass="stat-icon-wrap, stat-icon-orange" alignment="CENTER">
-                    <Label text="🔥"/>
-                </HBox>
+                <ImageView fitWidth="42" fitHeight="42" preserveRatio="true">
+                    <image>
+                        <Image url="@../images/icon-flame.png"/>
+                    </image>
+                </ImageView>
                 <VBox spacing="2" alignment="CENTER_LEFT">
                     <Label text="今日热量" styleClass="stat-label"/>
                     <HBox alignment="BOTTOM_LEFT" spacing="3">
@@ -111,9 +114,11 @@
             </HBox>
 
             <HBox styleClass="stat-card" HBox.hgrow="ALWAYS" alignment="CENTER_LEFT" spacing="14">
-                <HBox styleClass="stat-icon-wrap, stat-icon-blue" alignment="CENTER">
-                    <Label text="🏃"/>
-                </HBox>
+                <ImageView fitWidth="42" fitHeight="42" preserveRatio="true">
+                    <image>
+                        <Image url="@../images/icon-runner-green.png"/>
+                    </image>
+                </ImageView>
                 <VBox spacing="2" alignment="CENTER_LEFT">
                     <Label text="今日运动" styleClass="stat-label"/>
                     <HBox alignment="BOTTOM_LEFT" spacing="3">
@@ -124,23 +129,28 @@
             </HBox>
 
             <HBox styleClass="stat-card" HBox.hgrow="ALWAYS" alignment="CENTER_LEFT" spacing="14">
-                <HBox styleClass="stat-icon-wrap, stat-icon-green" alignment="CENTER">
-                    <Label text="⚖️"/>
-                </HBox>
+                <ImageView fitWidth="42" fitHeight="42" preserveRatio="true">
+                    <image>
+                        <Image url="@../images/icon-scale.png"/>
+                    </image>
+                </ImageView>
                 <VBox spacing="2" alignment="CENTER_LEFT">
                     <Label text="体重" styleClass="stat-label"/>
                     <HBox alignment="BOTTOM_LEFT" spacing="4">
                         <Label fx:id="statWeight" text="52.5" styleClass="stat-value, stat-value-green"/>
                         <Label text="kg" styleClass="stat-unit"/>
-                        <Label text="↓ 0.2" style="-fx-font-size: 12px; -fx-text-fill: #35A56B; -fx-font-weight: bold;"/>
+                        <Label fx:id="statWeightChange" text=""
+                               style="-fx-font-size: 12px; -fx-text-fill: #35A56B; -fx-font-weight: bold;"/>
                     </HBox>
                 </VBox>
             </HBox>
 
             <HBox styleClass="stat-card" HBox.hgrow="ALWAYS" alignment="CENTER_LEFT" spacing="14">
-                <HBox styleClass="stat-icon-wrap, stat-icon-yellow" alignment="CENTER">
-                    <Label text="🏆"/>
-                </HBox>
+                <ImageView fitWidth="42" fitHeight="42" preserveRatio="true">
+                    <image>
+                        <Image url="@../images/icon-trophy.png"/>
+                    </image>
+                </ImageView>
                 <VBox spacing="2" alignment="CENTER_LEFT">
                     <Label text="本周达成" styleClass="stat-label"/>
                     <HBox alignment="BOTTOM_LEFT" spacing="3">
@@ -203,9 +213,11 @@
                 </HBox>
 
                 <HBox spacing="12" alignment="CENTER_LEFT">
-                    <HBox styleClass="stat-icon-wrap, stat-icon-blue" alignment="CENTER">
-                        <Label text="🏃"/>
-                    </HBox>
+                    <ImageView fitWidth="40" fitHeight="40" preserveRatio="true">
+                        <image>
+                            <Image url="@../images/icon-runner-teal.png"/>
+                        </image>
+                    </ImageView>
                     <VBox spacing="0">
                         <HBox alignment="BOTTOM_LEFT" spacing="3">
                             <Label fx:id="todayExercise" text="45" styleClass="stat-value, stat-value-dark"/>

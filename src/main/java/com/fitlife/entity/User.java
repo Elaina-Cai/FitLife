@@ -1,5 +1,6 @@
 package com.fitlife.entity;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 public class User {
@@ -8,6 +9,10 @@ public class User {
     private String username;
     private String passwordHash;
     private String nickname;
+    private BigDecimal height;
+    private BigDecimal weight;
+    private Integer age;
+    private String gender;
     private LocalDateTime createTime;
 
     public User() {
@@ -52,6 +57,38 @@ public class User {
 
     public void setNickname(String nickname) {
         this.nickname = nickname;
+    }
+
+    public BigDecimal getHeight() {
+        return height;
+    }
+
+    public void setHeight(BigDecimal height) {
+        this.height = height;
+    }
+
+    public BigDecimal getWeight() {
+        return weight;
+    }
+
+    public void setWeight(BigDecimal weight) {
+        this.weight = weight;
+    }
+
+    public Integer getAge() {
+        return age;
+    }
+
+    public void setAge(Integer age) {
+        this.age = age;
+    }
+
+    public String getGender() {
+        return gender;
+    }
+
+    public void setGender(String gender) {
+        this.gender = gender;
     }
 
     public LocalDateTime getCreateTime() {

@@ -53,13 +53,14 @@
                              fill="#E8734A" fillRule="EVEN_ODD" scaleX="1.15" scaleY="1.15"/>
                     <VBox spacing="2">
                         <Label text="我的目标" styleClass="card-subtitle"/>
-                        <Label text="减脂塑形" style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #243528;"/>
+                        <Label fx:id="goalNameLabel" text="未设置目标"
+                               style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #243528;"/>
                     </VBox>
                 </HBox>
 
                 <HBox spacing="8" alignment="CENTER_LEFT">
                     <Label text="目标周期" styleClass="record-desc"/>
-                    <Label text="2025.04.01  -  2025.06.30"
+                    <Label fx:id="goalPeriodLabel" text="未设置"
                            style="-fx-font-size: 13px; -fx-text-fill: #4A5A50;"/>
                 </HBox>
 
@@ -127,14 +128,15 @@
                        horizontalGridLinesVisible="true"
                        verticalGridLinesVisible="false"
                        createSymbols="true"
+                       animated="false"
                        VBox.vgrow="ALWAYS"
                        minHeight="210" prefHeight="240" maxHeight="270">
                 <xAxis>
                     <CategoryAxis side="BOTTOM" tickMarkVisible="false"/>
                 </xAxis>
                 <yAxis>
-                    <NumberAxis side="LEFT" lowerBound="50" upperBound="60"
-                                tickUnit="5" minorTickVisible="false"
+                    <NumberAxis fx:id="trendYAxis" side="LEFT" lowerBound="20" upperBound="60"
+                                tickUnit="10" minorTickVisible="false"
                                 tickMarkVisible="false" autoRanging="false"/>
                 </yAxis>
             </LineChart>

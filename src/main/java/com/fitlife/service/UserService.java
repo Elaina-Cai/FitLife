@@ -4,6 +4,7 @@ package com.fitlife.service;
 import com.fitlife.dao.UserDAO;
 import com.fitlife.entity.User;
 
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -115,6 +116,48 @@ public class UserService {
         }
 
         return userDAO.updateNickname(id, nickname);
+    }
+
+    // 修改用户基础资料（身高、体重、年龄、性别）
+    public boolean updateProfile(
+            Long id,
+            BigDecimal height,
+            BigDecimal weight,
+            Integer age,
+            String gender
+    ) throws SQLException {
+
+        if (id == null || id <= 0) {
+            throw new IllegalArgumentException("用户 ID 不合法！");
+        }
+
+        if (height == null
+                || height.compareTo(new BigDecimal("50")) < 0
+                || height.compareTo(new BigDecimal("250")) > 0) {
+            throw new IllegalArgumentException("身高必须在 50 到 250 cm 之间！");
+        }
+
+        if (weight == null
+                || weight.compareTo(new BigDecimal("20")) < 0
+                || weight.compareTo(new BigDecimal("300")) > 0) {
+            throw new IllegalArgumentException("体重必须在 20 到 300 kg 之间！");
+        }
+
+        if (age == null || age < 1 || age > 150) {
+            throw new IllegalArgumentException("年龄必须在 1 到 150 岁之间！");
+        }
+
+        if (gender == null || gender.trim().isEmpty()) {
+            throw new IllegalArgumentException("性别不能为空！");
+        }
+
+        gender = gender.trim();
+
+        if (!"男".equals(gender) && !"女".equals(gender) && !"其他".equals(gender)) {
+            throw new IllegalArgumentException("性别只能填写男、女或其他！");
+        }
+
+        return userDAO.updateProfile(id, height, weight, age, gender);
     }
 
     // 修改密码（需要校验原密码）

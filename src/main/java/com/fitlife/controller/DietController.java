@@ -111,9 +111,8 @@ public class DietController {
             e.printStackTrace();
         }
 
-        // 统计卡：今日摄入 / 目标摄入 / 完成度
-        boolean hasDiet = calories != null && calories.compareTo(BigDecimal.ZERO) > 0;
-        int caloriesShown = hasDiet ? calories.intValue() : 1280;
+        // 统计卡：今日摄入 / 目标摄入 / 完成度（全部来自后端记录）
+        int caloriesShown = calories == null ? 0 : calories.intValue();
         int caloriesGoalShown = 2000;
         if (goal != null && goal.getDailyCaloriesGoal() != null
                 && goal.getDailyCaloriesGoal().compareTo(BigDecimal.ZERO) > 0) {
@@ -129,14 +128,14 @@ public class DietController {
         nutritionCenterValue.setText(String.valueOf(caloriesShown));
 
         completionPie.setData(FXCollections.observableArrayList(
-                new PieChart.Data("已完成", Math.max(1, completion)),
-                new PieChart.Data("剩余", Math.max(1, 100 - completion))
+                new PieChart.Data("已完成", Math.max(0, completion)),
+                new PieChart.Data("剩余", Math.max(0, 100 - completion))
         ));
 
-        // 营养比例（按供能比换算；无数据用示例值）
-        int carb = 52;
-        int protein = 28;
-        int fat = 20;
+        // 营养比例（按供能比换算，没有饮食记录时全为 0）
+        int carb = 0;
+        int protein = 0;
+        int fat = 0;
         if (summary != null) {
             double c = summary.getTotalCarbohydrate().doubleValue() * 4;
             double p = summary.getTotalProtein().doubleValue() * 4;
@@ -164,14 +163,12 @@ public class DietController {
     private void fillRecords(List<DietRecord> records) {
         recordList.getChildren().clear();
 
-        // 无记录时展示示例数据
+        // 没有记录时给出空状态提示，不再用示例数据冒充
         if (records == null || records.isEmpty()) {
-            recordList.getChildren().add(buildRow("燕麦粥",
-                    "300 千卡 · 碳水 50g · 蛋白质 10g", "08:00", "food-oatmeal.png"));
-            recordList.getChildren().add(buildRow("鸡胸肉沙拉",
-                    "450 千卡 · 碳水 20g · 蛋白质 40g", "12:30", "food-chicken.png"));
-            recordList.getChildren().add(buildRow("酸奶 + 蓝莓",
-                    "200 千卡 · 碳水 15g · 蛋白质 8g", "16:00", "food-milk.png"));
+            Label empty = new Label("这一天还没有饮食记录，点击下方「添加饮食」开始记录吧");
+            empty.getStyleClass().add("card-subtitle");
+            empty.setPadding(new Insets(18, 4, 0, 4));
+            recordList.getChildren().add(empty);
             return;
         }
 

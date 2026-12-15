@@ -23,7 +23,7 @@ FitLife 是一款面向大学生的健身和饮食记录管理系统。
 ## 启动方式
 
 1. 配置 JDK 27。
-2. 配置 MySQL，执行 `sql/schema.sql` 与 `sql/seed.sql` 初始化数据库与食物数据。
+2. 配置 MySQL，执行 `sql/schema.sql` 与 `sql/seed.sql` 初始化表结构、食物数据与演示数据（`seed.sql` 会为已存在用户写入最近 30 天的体重、饮食、运动、目标记录，可重复执行；旧库升级需补 `user` 的资料字段、`fitness_goal` 的目标名称/周期字段，并新建 `body_metric` 表）。
 3. 配置数据库连接信息（`src/main/resources/application.properties`）。
 4. 使用 IDEA 打开 Maven 项目。
 5. 运行 `FitLifeApplication`（或在命令行执行 `mvn javafx:run`）。

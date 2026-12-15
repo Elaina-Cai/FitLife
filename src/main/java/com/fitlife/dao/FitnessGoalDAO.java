@@ -5,10 +5,12 @@ import com.fitlife.entity.FitnessGoal;
 import com.fitlife.util.DBUtil;
 
 import java.sql.Connection;
+import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.sql.Types;
 
 public class FitnessGoalDAO {
 
@@ -37,21 +39,35 @@ public class FitnessGoalDAO {
     public boolean insert(FitnessGoal goal) throws SQLException {
 
         String sql = "INSERT INTO fitness_goal " +
-                "(user_id, weekly_exercise_days, daily_exercise_minutes, " +
+                "(user_id, goal_name, start_date, end_date, weekly_exercise_days, daily_exercise_minutes, " +
                 "daily_calories_goal, daily_protein_goal, " +
                 "daily_carbohydrate_goal, daily_fat_goal) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?)";
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
         try (Connection conn = DBUtil.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
 
             ps.setLong(1, goal.getUserId());
-            ps.setInt(2, goal.getWeeklyExerciseDays());
-            ps.setInt(3, goal.getDailyExerciseMinutes());
-            ps.setBigDecimal(4, goal.getDailyCaloriesGoal());
-            ps.setBigDecimal(5, goal.getDailyProteinGoal());
-            ps.setBigDecimal(6, goal.getDailyCarbohydrateGoal());
-            ps.setBigDecimal(7, goal.getDailyFatGoal());
+            ps.setString(2, goal.getGoalName());
+
+            if (goal.getStartDate() == null) {
+                ps.setNull(3, Types.DATE);
+            } else {
+                ps.setDate(3, Date.valueOf(goal.getStartDate()));
+            }
+
+            if (goal.getEndDate() == null) {
+                ps.setNull(4, Types.DATE);
+            } else {
+                ps.setDate(4, Date.valueOf(goal.getEndDate()));
+            }
+
+            ps.setInt(5, goal.getWeeklyExerciseDays());
+            ps.setInt(6, goal.getDailyExerciseMinutes());
+            ps.setBigDecimal(7, goal.getDailyCaloriesGoal());
+            ps.setBigDecimal(8, goal.getDailyProteinGoal());
+            ps.setBigDecimal(9, goal.getDailyCarbohydrateGoal());
+            ps.setBigDecimal(10, goal.getDailyFatGoal());
 
             return ps.executeUpdate() > 0;
         }
@@ -61,7 +77,8 @@ public class FitnessGoalDAO {
     public boolean update(FitnessGoal goal) throws SQLException {
 
         String sql = "UPDATE fitness_goal " +
-                "SET weekly_exercise_days = ?, daily_exercise_minutes = ?, " +
+                "SET goal_name = ?, start_date = ?, end_date = ?, " +
+                "weekly_exercise_days = ?, daily_exercise_minutes = ?, " +
                 "daily_calories_goal = ?, daily_protein_goal = ?, " +
                 "daily_carbohydrate_goal = ?, daily_fat_goal = ? " +
                 "WHERE user_id = ?";
@@ -69,13 +86,27 @@ public class FitnessGoalDAO {
         try (Connection conn = DBUtil.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
 
-            ps.setInt(1, goal.getWeeklyExerciseDays());
-            ps.setInt(2, goal.getDailyExerciseMinutes());
-            ps.setBigDecimal(3, goal.getDailyCaloriesGoal());
-            ps.setBigDecimal(4, goal.getDailyProteinGoal());
-            ps.setBigDecimal(5, goal.getDailyCarbohydrateGoal());
-            ps.setBigDecimal(6, goal.getDailyFatGoal());
-            ps.setLong(7, goal.getUserId());
+            ps.setString(1, goal.getGoalName());
+
+            if (goal.getStartDate() == null) {
+                ps.setNull(2, Types.DATE);
+            } else {
+                ps.setDate(2, Date.valueOf(goal.getStartDate()));
+            }
+
+            if (goal.getEndDate() == null) {
+                ps.setNull(3, Types.DATE);
+            } else {
+                ps.setDate(3, Date.valueOf(goal.getEndDate()));
+            }
+
+            ps.setInt(4, goal.getWeeklyExerciseDays());
+            ps.setInt(5, goal.getDailyExerciseMinutes());
+            ps.setBigDecimal(6, goal.getDailyCaloriesGoal());
+            ps.setBigDecimal(7, goal.getDailyProteinGoal());
+            ps.setBigDecimal(8, goal.getDailyCarbohydrateGoal());
+            ps.setBigDecimal(9, goal.getDailyFatGoal());
+            ps.setLong(10, goal.getUserId());
 
             return ps.executeUpdate() > 0;
         }
@@ -88,6 +119,18 @@ public class FitnessGoalDAO {
 
         goal.setId(rs.getLong("id"));
         goal.setUserId(rs.getLong("user_id"));
+        goal.setGoalName(rs.getString("goal_name"));
+
+        Date startDate = rs.getDate("start_date");
+        if (startDate != null) {
+            goal.setStartDate(startDate.toLocalDate());
+        }
+
+        Date endDate = rs.getDate("end_date");
+        if (endDate != null) {
+            goal.setEndDate(endDate.toLocalDate());
+        }
+
         goal.setWeeklyExerciseDays(rs.getInt("weekly_exercise_days"));
         goal.setDailyExerciseMinutes(rs.getInt("daily_exercise_minutes"));
         goal.setDailyCaloriesGoal(rs.getBigDecimal("daily_calories_goal"));

@@ -5,6 +5,8 @@
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.StackPane?>
@@ -30,9 +32,11 @@
         <HBox spacing="14">
 
             <HBox styleClass="stat-card" HBox.hgrow="ALWAYS" alignment="CENTER_LEFT" spacing="14">
-                <HBox styleClass="stat-icon-wrap, stat-icon-purple" alignment="CENTER">
-                    <Label text="🍽"/>
-                </HBox>
+                <ImageView fitWidth="42" fitHeight="42" preserveRatio="true">
+                    <image>
+                        <Image url="@../images/icon-dumbbell.png"/>
+                    </image>
+                </ImageView>
                 <VBox spacing="2" alignment="CENTER_LEFT">
                     <Label text="今日摄入" styleClass="stat-label"/>
                     <HBox alignment="BOTTOM_LEFT" spacing="3">
@@ -43,9 +47,11 @@
             </HBox>
 
             <HBox styleClass="stat-card" HBox.hgrow="ALWAYS" alignment="CENTER_LEFT" spacing="14">
-                <HBox styleClass="stat-icon-wrap, stat-icon-teal" alignment="CENTER">
-                    <Label text="🎯"/>
-                </HBox>
+                <ImageView fitWidth="42" fitHeight="42" preserveRatio="true">
+                    <image>
+                        <Image url="@../images/icon-pie.png"/>
+                    </image>
+                </ImageView>
                 <VBox spacing="2" alignment="CENTER_LEFT">
                     <Label text="目标摄入" styleClass="stat-label"/>
                     <HBox alignment="BOTTOM_LEFT" spacing="3">

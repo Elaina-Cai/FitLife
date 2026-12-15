@@ -4,11 +4,13 @@ package com.fitlife.dao;
 import com.fitlife.entity.User;
 import com.fitlife.util.DBUtil;
 
+import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.sql.Types;
 
 public class UserDAO {
 
@@ -101,6 +103,45 @@ public class UserDAO {
         }
     }
 
+    // 修改用户基础资料（身高、体重、年龄、性别）
+    public boolean updateProfile(
+            Long id,
+            BigDecimal height,
+            BigDecimal weight,
+            Integer age,
+            String gender
+    ) throws SQLException {
+
+        String sql = "UPDATE user SET height = ?, weight = ?, age = ?, gender = ? WHERE id = ?";
+
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            if (height == null) {
+                ps.setNull(1, Types.DECIMAL);
+            } else {
+                ps.setBigDecimal(1, height);
+            }
+
+            if (weight == null) {
+                ps.setNull(2, Types.DECIMAL);
+            } else {
+                ps.setBigDecimal(2, weight);
+            }
+
+            if (age == null) {
+                ps.setNull(3, Types.INTEGER);
+            } else {
+                ps.setInt(3, age);
+            }
+
+            ps.setString(4, gender);
+            ps.setLong(5, id);
+
+            return ps.executeUpdate() > 0;
+        }
+    }
+
     // 将结果集当前行映射为 User 对象
     private User mapRow(ResultSet rs) throws SQLException {
 
@@ -110,6 +151,15 @@ public class UserDAO {
         user.setUsername(rs.getString("username"));
         user.setPasswordHash(rs.getString("password_hash"));
         user.setNickname(rs.getString("nickname"));
+        user.setHeight(rs.getBigDecimal("height"));
+        user.setWeight(rs.getBigDecimal("weight"));
+
+        int age = rs.getInt("age");
+        if (!rs.wasNull()) {
+            user.setAge(age);
+        }
+
+        user.setGender(rs.getString("gender"));
 
         Timestamp createTime = rs.getTimestamp("create_time");
         if (createTime != null) {

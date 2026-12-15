@@ -10,6 +10,10 @@ CREATE TABLE IF NOT EXISTS user (
                                     username VARCHAR(50) NOT NULL UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
     nickname VARCHAR(50),
+    height DECIMAL(5,1) DEFAULT NULL,
+    weight DECIMAL(5,2) DEFAULT NULL,
+    age INT DEFAULT NULL,
+    gender VARCHAR(10) DEFAULT NULL,
     create_time DATETIME DEFAULT CURRENT_TIMESTAMP
     ) ENGINE=InnoDB;
 
@@ -75,7 +79,10 @@ CREATE TABLE IF NOT EXISTS diet_record (
 CREATE TABLE IF NOT EXISTS fitness_goal (
                                            id BIGINT PRIMARY KEY AUTO_INCREMENT,
                                            user_id BIGINT NOT NULL UNIQUE,
-                                           weekly_exercise_days INT NOT NULL DEFAULT 3,
+                                           goal_name VARCHAR(50) DEFAULT '减脂塑形',
+    start_date DATE DEFAULT NULL,
+    end_date DATE DEFAULT NULL,
+    weekly_exercise_days INT NOT NULL DEFAULT 3,
     daily_exercise_minutes INT NOT NULL DEFAULT 30,
     daily_calories_goal DECIMAL(10,2) NOT NULL DEFAULT 0,
     daily_protein_goal DECIMAL(10,2) NOT NULL DEFAULT 0,
@@ -92,4 +99,20 @@ CREATE TABLE IF NOT EXISTS fitness_goal (
 
     CONSTRAINT chk_goal_daily_minutes
     CHECK (daily_exercise_minutes > 0)
+    ) ENGINE=InnoDB;
+
+-- 身体指标表（每日体重 / 体脂率，用于首页体重与统计、目标趋势图）
+CREATE TABLE IF NOT EXISTS body_metric (
+                                           id BIGINT PRIMARY KEY AUTO_INCREMENT,
+                                           user_id BIGINT NOT NULL,
+                                           record_date DATE NOT NULL,
+                                           weight DECIMAL(5,2) DEFAULT NULL,
+    body_fat DECIMAL(4,1) DEFAULT NULL,
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_metric_user
+    FOREIGN KEY (user_id) REFERENCES user(id),
+
+    CONSTRAINT uq_metric_user_date
+    UNIQUE (user_id, record_date)
     ) ENGINE=InnoDB;

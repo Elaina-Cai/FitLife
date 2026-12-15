@@ -2,6 +2,7 @@ package com.fitlife.controller;
 
 import com.fitlife.FitLifeApplication;
 import com.fitlife.entity.User;
+import com.fitlife.service.BodyMetricService;
 import com.fitlife.service.UserService;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
@@ -14,6 +15,8 @@ import javafx.scene.control.TextField;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.GridPane;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Optional;
 
 /**
@@ -43,6 +46,9 @@ public class ProfileController {
     private Label genderValue;
 
     private final UserService userService = new UserService();
+    private final BodyMetricService bodyMetricService = new BodyMetricService();
+
+    private User profile;
 
     @FXML
     private void initialize() {
@@ -51,19 +57,40 @@ public class ProfileController {
     }
 
     private void refresh() {
+        profile = null;
+        try {
+            profile = userService.getById(UiSession.getUserId());
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        if (profile != null) {
+            User currentUser = UiSession.getCurrentUser();
+            if (currentUser != null) {
+                currentUser.setNickname(profile.getNickname());
+                currentUser.setCreateTime(profile.getCreateTime());
+            }
+        }
+
         profileName.setText(UiSession.getNickname());
         profileId.setText("ID: " + UiSession.getDisplayId());
-        heightValue.setText(formatNumber(UiSession.getHeight()) + " cm");
-        weightValue.setText(UiSession.getWeight() + " kg");
-        ageValue.setText(UiSession.getAge() + " 岁");
-        genderValue.setText(UiSession.getGender());
+
+        // 资料全部来自 user 表，未填写时显示占位文字
+        heightValue.setText(profile == null || profile.getHeight() == null
+                ? "未填写" : formatNumber(profile.getHeight()) + " cm");
+        weightValue.setText(profile == null || profile.getWeight() == null
+                ? "未填写" : formatNumber(profile.getWeight()) + " kg");
+        ageValue.setText(profile == null || profile.getAge() == null
+                ? "未填写" : profile.getAge() + " 岁");
+        genderValue.setText(profile == null || profile.getGender() == null
+                || profile.getGender().trim().isEmpty() ? "未填写" : profile.getGender());
     }
 
-    private String formatNumber(double value) {
-        if (value == Math.floor(value)) {
-            return String.valueOf((int) value);
+    private String formatNumber(BigDecimal value) {
+        if (value == null) {
+            return "";
         }
-        return String.valueOf(value);
+        return value.stripTrailingZeros().toPlainString();
     }
 
     @FXML
@@ -74,10 +101,14 @@ public class ProfileController {
         UiUtil.styleDialog(dialog);
 
         TextField nicknameField = new TextField(UiSession.getNickname());
-        TextField heightField = new TextField(formatNumber(UiSession.getHeight()));
-        TextField weightField = new TextField(String.valueOf(UiSession.getWeight()));
-        TextField ageField = new TextField(String.valueOf(UiSession.getAge()));
-        TextField genderField = new TextField(UiSession.getGender());
+        TextField heightField = new TextField(profile == null || profile.getHeight() == null
+                ? "" : formatNumber(profile.getHeight()));
+        TextField weightField = new TextField(profile == null || profile.getWeight() == null
+                ? "" : formatNumber(profile.getWeight()));
+        TextField ageField = new TextField(profile == null || profile.getAge() == null
+                ? "" : String.valueOf(profile.getAge()));
+        TextField genderField = new TextField(profile == null || profile.getGender() == null
+                ? "女" : profile.getGender());
 
         GridPane grid = new GridPane();
         grid.getStyleClass().add("form-grid");
@@ -101,17 +132,21 @@ public class ProfileController {
 
             try {
                 String nickname = nicknameField.getText() == null ? "" : nicknameField.getText().trim();
-                userService.updateNickname(UiSession.getUserId(), nickname);
+                BigDecimal height = new BigDecimal(heightField.getText().trim());
+                BigDecimal weight = new BigDecimal(weightField.getText().trim());
+                int age = Integer.parseInt(ageField.getText().trim());
+                String gender = genderField.getText() == null ? "" : genderField.getText().trim();
+
+                long userId = UiSession.getUserId();
+                userService.updateNickname(userId, nickname);
+                userService.updateProfile(userId, height, weight, age, gender);
+                // 同步记录今天的体重，供首页体重与数据统计折线使用
+                bodyMetricService.saveMetric(userId, LocalDate.now(), weight, null);
 
                 User currentUser = UiSession.getCurrentUser();
                 if (currentUser != null) {
                     currentUser.setNickname(nickname);
                 }
-
-                UiSession.setHeight(Double.parseDouble(heightField.getText().trim()));
-                UiSession.setWeight(Double.parseDouble(weightField.getText().trim()));
-                UiSession.setAge(Integer.parseInt(ageField.getText().trim()));
-                UiSession.setGender(genderField.getText().trim());
 
                 refresh();
             } catch (NumberFormatException e) {

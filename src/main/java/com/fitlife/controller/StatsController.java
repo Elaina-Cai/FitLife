@@ -1,5 +1,7 @@
 package com.fitlife.controller;
 
+import com.fitlife.entity.BodyMetric;
+import com.fitlife.service.BodyMetricService;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
@@ -12,11 +14,14 @@ import javafx.scene.chart.XYChart;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
 /**
- * 数据统计页控制器：切换时间范围并刷新体重折线。
+ * 数据统计页控制器：切换时间范围，从 body_metric 表读取体重记录绘制折线。
  */
 public class StatsController {
 
@@ -41,6 +46,8 @@ public class StatsController {
     @FXML
     private Label chartAnnotation;
 
+    private final BodyMetricService bodyMetricService = new BodyMetricService();
+
     private List<Button> tabs;
 
     @FXML
@@ -51,38 +58,26 @@ public class StatsController {
 
     @FXML
     private void showWeek() {
-        switchTab(tabWeek,
-                new String[]{"4/20", "4/21", "4/22", "4/23", "4/24", "4/25", "4/26"},
-                new double[]{53.8, 53.4, 53.1, 52.9, 52.8, 52.6, 52.5},
-                50, 54);
+        loadRange(tabWeek, 7);
     }
 
     @FXML
     private void showMonth() {
-        switchTab(tabMonth,
-                new String[]{"3/30", "4/4", "4/9", "4/14", "4/19", "4/23", "4/26"},
-                new double[]{55.2, 54.8, 54.3, 53.9, 53.5, 53.0, 52.5},
-                50, 56);
+        loadRange(tabMonth, 30);
     }
 
     @FXML
     private void showQuarter() {
-        switchTab(tabQuarter,
-                new String[]{"1/15", "2/4", "2/25", "3/18", "4/4", "4/16", "4/26"},
-                new double[]{58.5, 57.6, 56.4, 55.2, 54.3, 53.5, 52.5},
-                50, 60);
+        loadRange(tabQuarter, 90);
     }
 
     @FXML
     private void showCustom() {
-        switchTab(tabCustom,
-                new String[]{"4/20", "4/21", "4/22", "4/23", "4/24", "4/25", "4/26"},
-                new double[]{53.2, 53.0, 52.9, 52.8, 52.7, 52.6, 52.5},
-                50, 54);
+        loadRange(tabCustom, 14);
     }
 
-    private void switchTab(Button activeTab, String[] labels, double[] values,
-                           double yLower, double yUpper) {
+    // 查询最近 days 天的体重记录并绘制折线
+    private void loadRange(Button activeTab, int days) {
         for (Button tab : tabs) {
             tab.getStyleClass().remove("active");
         }
@@ -90,22 +85,84 @@ public class StatsController {
             activeTab.getStyleClass().add("active");
         }
 
+        LocalDate today = LocalDate.now();
+        List<BodyMetric> metricList = new ArrayList<>();
+        try {
+            metricList = bodyMetricService.getRange(
+                    UiSession.getUserId(), today.minusDays(days - 1L), today);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        // 只保留有体重数值的记录
+        List<BodyMetric> weightList = new ArrayList<>();
+        for (BodyMetric metric : metricList) {
+            if (metric.getWeight() != null) {
+                weightList.add(metric);
+            }
+        }
+
+        chartAnnotation.setVisible(false);
+        weightLine.getData().clear();
+
+        if (weightList.isEmpty()) {
+            xAxis.setCategories(FXCollections.observableArrayList());
+            return;
+        }
+
+        // 记录过多时均匀抽取最多 7 个点，避免 x 轴标签挤在一起
+        List<BodyMetric> sampled = sample(weightList, 7);
+
+        DateTimeFormatter labelFormatter = DateTimeFormatter.ofPattern("M/d");
+        String[] labels = new String[sampled.size()];
+        double[] values = new double[sampled.size()];
+        double min = Double.MAX_VALUE;
+        double max = -Double.MAX_VALUE;
+
+        for (int i = 0; i < sampled.size(); i++) {
+            BodyMetric metric = sampled.get(i);
+            labels[i] = metric.getRecordDate().format(labelFormatter);
+            values[i] = metric.getWeight().doubleValue();
+            min = Math.min(min, values[i]);
+            max = Math.max(max, values[i]);
+        }
+
+        // 根据实际数据范围设置 y 轴
+        double lower = Math.floor(min) - 1;
+        double upper = Math.ceil(max) + 1;
+        if (upper - lower < 4) {
+            upper = lower + 4;
+        }
+        double tickUnit = (upper - lower) <= 6 ? 1 : ((upper - lower) <= 12 ? 2 : 5);
         xAxis.setCategories(FXCollections.observableArrayList(Arrays.asList(labels)));
         yAxis.setAutoRanging(false);
-        yAxis.setLowerBound(yLower);
-        yAxis.setUpperBound(yUpper);
+        yAxis.setLowerBound(lower);
+        yAxis.setUpperBound(upper);
+        yAxis.setTickUnit(tickUnit);
 
         XYChart.Series<String, Number> series = new XYChart.Series<>();
         series.setName("体重（kg）");
         for (int i = 0; i < labels.length; i++) {
             series.getData().add(new XYChart.Data<>(labels[i], values[i]));
         }
-
         weightLine.getData().setAll(series);
 
         // 折线渲染完成后，把最后一个点的数值气泡定位到对应坐标上方
         int lastIndex = values.length - 1;
         placeAnnotation(values[lastIndex], lastIndex, values.length);
+    }
+
+    // 均匀抽取最多 maxCount 个点（保留首尾）
+    private List<BodyMetric> sample(List<BodyMetric> list, int maxCount) {
+        if (list.size() <= maxCount) {
+            return list;
+        }
+        List<BodyMetric> result = new ArrayList<>();
+        for (int i = 0; i < maxCount; i++) {
+            int index = (int) Math.round(i * (list.size() - 1) / (double) (maxCount - 1));
+            result.add(list.get(index));
+        }
+        return result;
     }
 
     private void placeAnnotation(double value, int index, int count) {

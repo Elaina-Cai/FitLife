@@ -2,12 +2,16 @@
 package com.fitlife.entity;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 public class FitnessGoal {
 
     private Long id;
     private Long userId;
+    private String goalName;
+    private LocalDate startDate;
+    private LocalDate endDate;
     private Integer weeklyExerciseDays;
     private Integer dailyExerciseMinutes;
     private BigDecimal dailyCaloriesGoal;
@@ -34,6 +38,30 @@ public class FitnessGoal {
 
     public void setUserId(Long userId) {
         this.userId = userId;
+    }
+
+    public String getGoalName() {
+        return goalName;
+    }
+
+    public void setGoalName(String goalName) {
+        this.goalName = goalName;
+    }
+
+    public LocalDate getStartDate() {
+        return startDate;
+    }
+
+    public void setStartDate(LocalDate startDate) {
+        this.startDate = startDate;
+    }
+
+    public LocalDate getEndDate() {
+        return endDate;
+    }
+
+    public void setEndDate(LocalDate endDate) {
+        this.endDate = endDate;
     }
 
     public Integer getWeeklyExerciseDays() {
